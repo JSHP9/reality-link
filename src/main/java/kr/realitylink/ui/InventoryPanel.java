@@ -1,12 +1,23 @@
 package kr.realitylink.ui;
 
-import java.awt.*;
-import java.awt.event.*;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.Graphics;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 
-import javax.swing.*;
+import javax.swing.ImageIcon;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
+import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 
-import kr.realitylink.common.*;
+import kr.realitylink.common.ItemAcquiredListener;
+import kr.realitylink.common.ItemType;
 
 public class InventoryPanel extends JPanel implements ItemAcquiredListener {
 	private ImageIcon inventoryImage, popupImage;
@@ -67,7 +78,7 @@ public class InventoryPanel extends JPanel implements ItemAcquiredListener {
 				}
 			}
 		});
-		
+
 		closeTimer.setRepeats(false);
 
 		MouseAdapter MouseHandler = new MouseAdapter() {
@@ -214,32 +225,35 @@ public class InventoryPanel extends JPanel implements ItemAcquiredListener {
 		return inventory.get(selectedSlotIndex);
 	}
 
-	// 아이템 얻었을 때 인벤토리에 추가
+	// 아이템 획득 가능한지 여부 판정 + 추가 가능한 경우 추가
 	@Override
-	public void onItemAcquired(ItemType item) {
-		if (item == null) {
-			return;
+	public boolean onItemAcquired(ItemType item) {
+		if (item == null || inventory.contains(item)) {
+			return false;
 		}
 
-		if (!inventory.contains(item)) {
-			for (int i = 0; i < inventory.size(); ++i) {
-				if (inventory.get(i) == null) {
-					inventory.set(i, item);
-					System.out.println(item + " 얻음.");
-					label.repaint();
-					return;
-				}
-			}
-			if (inventory.size() < MAX_SLOTS) {
-				inventory.add(item);
+		for (int i = 0; i < inventory.size(); ++i) {
+			if (inventory.get(i) == null) {
+				inventory.set(i, item);
 				System.out.println(item + " 얻음.");
 				label.repaint();
-			} else {
-				System.out.println("인벤토리 가득 참.");
+				return true;
 			}
 		}
+		
+		if (inventory.size() < MAX_SLOTS) {
+			inventory.add(item);
+			System.out.println(item + " 얻음.");
+			label.repaint();
+			return true;
+		} else {
+			System.out.println("인벤토리 가득 참.");
+		}
+		
+		return false;
 	}
 
+	// 선택한 아이템 소모
 	public void removeSelectedItem() {
 		if (selectedSlotIndex != -1) {
 			inventory.set(selectedSlotIndex, null);
@@ -250,10 +264,7 @@ public class InventoryPanel extends JPanel implements ItemAcquiredListener {
 		}
 	}
 
-	public boolean hasSpace() {
-		return inventory.size() < MAX_SLOTS || inventory.contains(null);
-	}
-	
+	// 선택한 아이템 항목 초기화
 	public void clearSelection() {
 		selectedSlotIndex = -1;
 		label.repaint();

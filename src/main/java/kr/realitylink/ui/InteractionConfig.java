@@ -5,7 +5,6 @@ import java.awt.event.MouseEvent;
 public class InteractionConfig {
 	// 벽 이동 버튼
 	public static final double NEXT_WALL_X_MAX = 0.95;
-
 	public static final double PRVIOUS_WALL_X_MAX = 0.05;
 
 	// 환풍구 나가기 버튼

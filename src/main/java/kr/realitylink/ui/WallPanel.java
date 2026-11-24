@@ -1,42 +1,56 @@
 package kr.realitylink.ui;
 
-import java.awt.*;
-import java.awt.event.*;
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.Color;
+import java.awt.Graphics;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 
-import javax.swing.*;
+import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
+import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 
-import kr.realitylink.common.*;
-import kr.realitylink.game.*;
+import kr.realitylink.common.ItemType;
+import kr.realitylink.game.GameState;
+import kr.realitylink.game.InteractionManager;
 
 public class WallPanel extends JPanel {
 	private CardLayout cardLayout;
+	private InventoryPanel inventoryPanel;
+	private JPopupMenu dialoguePopup;
+	private Timer dialogueTimer;
 	private JPanel[] walls, walls_dark;
 	private int currentwall = 0;
 	private final Runnable onMirrorClick;
-	private final ItemAcquiredListener onItemAcquired;
 	private final GameState gameState;
 	private final InteractionManager interactionManager;
-	private InventoryPanel inventoryPanel;
-	private JPopupMenu dialoguePopup;
+	private final ImageIcon ladder = new ImageIcon(getClass().getResource("/assets/objects/ladder.png"));
+	private final ImageIcon tie = new ImageIcon(getClass().getResource("/assets/objects/cable_tie.png"));
+	private final ImageIcon vent = new ImageIcon(getClass().getResource("/assets/objects/vent.png"));
+	private final ImageIcon plant1 = new ImageIcon(getClass().getResource("/assets/objects/planted_plant.png"));
+	private final ImageIcon plant2 = new ImageIcon(getClass().getResource("/assets/objects/planted_plant2.png"));
+	private final ImageIcon switchHandle = new ImageIcon(getClass().getResource("/assets/objects/switch_handle.png"));
 
 	private JPanel createWall(int index, boolean dark) {
 		final int wallIndex = index;
 		JPanel wall = new JPanel(new BorderLayout());
 		String path;
 
-	    if (dark) {
-	        path = "/assets/room/wall" + (index + 1) + "_dark.png";
-	    } else {
-	        path = "/assets/room/wall" + (index + 1) + ".png";
-	    }
-	    ImageIcon image = new ImageIcon(getClass().getResource(path));
-		ImageIcon ladder = new ImageIcon(getClass().getResource("/assets/objects/ladder.png"));
-		ImageIcon tie = new ImageIcon(getClass().getResource("/assets/objects/cable_tie.png"));
-		ImageIcon vent = new ImageIcon(getClass().getResource("/assets/objects/vent.png"));
-		ImageIcon plant1 = new ImageIcon(getClass().getResource("/assets/objects/planted_plant.png"));
-		ImageIcon plant2 = new ImageIcon(getClass().getResource("/assets/objects/planted_plant2.png"));
-		ImageIcon switchHandle = new ImageIcon(getClass().getResource("/assets/objects/switch_handle.png"));
+		if (dark) {
+			path = "/assets/room/wall" + (index + 1) + "_dark.png";
+		} else {
+			path = "/assets/room/wall" + (index + 1) + ".png";
+		}
+		ImageIcon image = new ImageIcon(getClass().getResource(path));
 		
+
 		// 벽 이미지 그리기 & 아이템 그리기
 		JLabel label = new JLabel() {
 			@Override
@@ -161,15 +175,24 @@ public class WallPanel extends JPanel {
 				// 거울
 				if (wallIndex == 0 && InteractionConfig.isInside(e, InteractionConfig.getBounds("MIRROR"))) {
 					if (gameState.isFirstMirror()) {
-						showDialogs(1500, "이건… 거울이 맞나?", "전혀 다른 곳이 비치고 있잖아.");
+						gameState.setFirstMirror(false);
+						showDialogs(1500, new Runnable() {
+							@Override
+							public void run() {
+								onMirrorClick.run();
+							}
+						}, "이건… 거울이 맞나?", "전혀 다른 곳이 비치고 있잖아.", "잠깐, 손이 통과했어…?", "그럼 저쪽에 있는 물건도 가져올 수 있는 건가?",
+								"마침 조사 내용을 기록할 메모장이 필요했는데…", "책이나 수첩 같은 게 있으면 한번 가져와 볼까?");
+					} else {
+						onMirrorClick.run();
 					}
-					onMirrorClick.run();
 					return;
 				}
 
 				// 사다리 획득
 				if (interactionManager.getLadder(wallIndex == 0
 						&& InteractionConfig.isInside(e, InteractionConfig.getBounds("LADDER_PICKUP")))) {
+					showDialog("사다리를 획득했다. 이거면 높은데에도 손이 닿겠어.");
 					label.repaint();
 					return;
 				}
@@ -200,7 +223,7 @@ public class WallPanel extends JPanel {
 				if (ventClicked) {
 
 					if (!gameState.isLadderPlaced()) {
-						showDialog("너무 높아서 손이 안닿는다. 어릴때 우유 좀 많이 먹을껄.");
+						showDialog("너무 높아서 손이 닿지 않는다.");
 
 					} else if (!gameState.isTieCut()) {
 						showDialog("케이블타이가 방해된다. 가위가 있었다면...");
@@ -211,10 +234,10 @@ public class WallPanel extends JPanel {
 					} else if (!gameState.isVentLightened()) {
 
 						if (interactionManager.lightVent(true)) {
-							showDialogs(1500, "휴대폰으로 안쪽을 비추었다.", "뭔가 달아나는 소리가 들리는 듯 하다.", "날 물던 그 녀석들인가?");
+							showDialogs(1500, "휴대폰으로 안쪽을 비추었다.", "뭔가 달아나는 소리가 들리는 듯 하다.", "날 공격하던 그 녀석들인가?");
 						} else {
-							showDialogs(1500,
-									"안쪽은 너무 어두워 보지는 못했지만 무엇인가에 공격당해 황급히 물러났다.", "휴대폰이라도 있으면 안쪽을 비출 수 있을 것 같은데...");
+							showDialogs(1500, "안쪽은 너무 어두워 보지는 못했지만 무엇인가에 공격당해 황급히 물러났다.",
+									"휴대폰이라도 있으면 안쪽을 비출 수 있을 것 같은데...");
 						}
 
 					} else if (interactionManager.canEnterVent(true)) {
@@ -273,35 +296,34 @@ public class WallPanel extends JPanel {
 					label.repaint();
 					return;
 				}
-				
-				if (wallIndex == 2 && InteractionConfig.isInside(
-				        e, InteractionConfig.getBounds("LIGHT_SWITCH"))) {
 
-				    // 손잡이가 설치되지 않은 경우
-				    if (!gameState.isLeverPlaced()) {
+				if (wallIndex == 2 && InteractionConfig.isInside(e, InteractionConfig.getBounds("LIGHT_SWITCH"))) {
 
-				        if (interactionManager.placeLever(true)) {
-				            showDialog("스위치 손잡이를 스위치에 부착했다.");
-				            label.repaint();
-				        } else {
-				            showDialog("손잡이가 없네...? 씁...");
-				        }
+					// 손잡이가 설치되지 않은 경우
+					if (!gameState.isLeverPlaced()) {
 
-				        return;
-				    }
+						if (interactionManager.placeLever(true)) {
+							showDialog("스위치 손잡이를 스위치에 부착했다.");
+							label.repaint();
+						} else {
+							showDialog("손잡이가 없네...? 씁...");
+						}
 
-				    // 손잡이가 설치된 경우: 조명 전환
-				    gameState.setLightsOff(!gameState.isLightsOff());
+						return;
+					}
 
-				    showWall(currentwall);
+					// 손잡이가 설치된 경우: 조명 전환
+					gameState.setLightsOff(!gameState.isLightsOff());
 
-				    if (gameState.isLightsOff()) {
-				        showDialog("불이 꺼졌다.");
-				    } else {
-				        showDialog("불이 켜졌다.");
-				    }
+					showWall(currentwall);
 
-				    return;
+					if (gameState.isLightsOff()) {
+						showDialog("불이 꺼졌다.");
+					} else {
+						showDialog("불이 켜졌다.");
+					}
+
+					return;
 				}
 			}
 		});
@@ -331,13 +353,12 @@ public class WallPanel extends JPanel {
 		}
 	};
 
-	public WallPanel(Runnable onMirrorClick, ItemAcquiredListener onItemAcquired, InventoryPanel inventoryPanel,
+	public WallPanel(Runnable onMirrorClick, InventoryPanel inventoryPanel,
 			GameState gameState, InteractionManager interactionManager) {
 		this.onMirrorClick = onMirrorClick;
-		this.onItemAcquired = onItemAcquired;
 		this.inventoryPanel = inventoryPanel;
 		this.gameState = gameState;
-		this.interactionManager = new InteractionManager(inventoryPanel, gameState);
+		this.interactionManager = interactionManager;
 		cardLayout = new CardLayout();
 		walls = new JPanel[4];
 		walls_dark = new JPanel[4];
@@ -393,7 +414,7 @@ public class WallPanel extends JPanel {
 	// 벽 보이기
 	public void showWall(int index) {
 
-		if (index ==4) {
+		if (index == 4) {
 			cardLayout.show(this, "wall4");
 		} else if (gameState.isLightsOff()) {
 			cardLayout.show(this, "wall" + index + "_dark");
@@ -450,9 +471,11 @@ public class WallPanel extends JPanel {
 		dialoguePopup.setBorderPainted(false);
 
 		JLabel text = new JLabel(message);
-		text.setOpaque(false);
-		text.setForeground(Color.BLACK);
-		text.setBorder(null);
+		text.setOpaque(true);
+		text.setBackground(Color.BLACK);
+		text.setForeground(Color.WHITE);
+
+		text.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
 
 		dialoguePopup.add(text);
 
@@ -462,38 +485,52 @@ public class WallPanel extends JPanel {
 		dialoguePopup.show(this, x, y);
 	}
 
-	// 연속되는 대사 출력
+	// 연속되는 대사 출력 (오버로딩)
 	public void showDialogs(int delay, String... messages) {
+		showDialogs(delay, null, messages);
+	}
 
+	// 연속되는 대사 출력 : Runnable을 받아 대사 출력 종료 후에 실행
+	public void showDialogs(int delay, Runnable onComplete, String... messages) {
+		if (dialogueTimer != null && dialogueTimer.isRunning()) {
+			return;
+		}
 		if (messages.length == 0) {
+			if (onComplete != null) {
+				onComplete.run();
+			}
 			return;
 		}
 
 		gameState.setInputLocked(true);
 
 		final int[] index = { 0 };
-
 		showDialog(messages[index[0]++]);
 
-		Timer timer = new Timer(delay, null);
+		dialogueTimer = new Timer(delay, null);
 
-		timer.addActionListener(new ActionListener() {
+		dialogueTimer.addActionListener(new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
+
 				if (index[0] < messages.length) {
 					showDialog(messages[index[0]++]);
 				} else {
-					timer.stop();
+					dialogueTimer.stop();
 
 					if (dialoguePopup != null) {
 						dialoguePopup.setVisible(false);
 					}
 
 					gameState.setInputLocked(false);
+
+					if (onComplete != null) {
+						onComplete.run();
+					}
 				}
 			}
 		});
 
-		timer.start();
+		dialogueTimer.start();
 	}
 }

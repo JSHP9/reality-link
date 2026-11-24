@@ -1,6 +1,6 @@
 package kr.realitylink.game;
 
-import java.util.*;
+import java.util.ArrayList;
 
 import kr.realitylink.common.ItemType;
 
@@ -14,8 +14,8 @@ public class GameState {
 	private boolean intro2Shown = false;
 	
 	//최초 상호작용 상태
-	private boolean firstMirror = false;
-	private boolean firstDoor = false;
+	private boolean firstMirror = true;
+	private boolean firstDoor = true;
 
 	// 퍼즐 진행 상태
 	private boolean ladderPlaced = false;

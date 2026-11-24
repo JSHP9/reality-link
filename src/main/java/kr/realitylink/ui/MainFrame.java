@@ -1,13 +1,18 @@
 package kr.realitylink.ui;
 
-import java.awt.*;
-import java.awt.event.*;
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.nio.file.Path;
 
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 
-import kr.realitylink.game.*;
+import kr.realitylink.common.ItemAcquiredListener;
+import kr.realitylink.common.ItemType;
+import kr.realitylink.game.GameState;
+import kr.realitylink.game.InteractionManager;
 import kr.realitylink.mirror.MirrorDialog;
 import kr.realitylink.mirror.MirrorScanner;
 
@@ -33,8 +38,7 @@ public class MainFrame extends JFrame {
 		// 게임 화면 구성
 		JPanel gamePanel = new JPanel(new BorderLayout());
 
-		WallPanel wallPanel = new WallPanel(this::openMirror, inventoryPanel, inventoryPanel, gameState,
-				interactionManager);
+		WallPanel wallPanel = new WallPanel(this::openMirror, inventoryPanel, gameState, interactionManager);
 
 		gamePanel.add(wallPanel, BorderLayout.CENTER);
 		gamePanel.add(inventoryPanel, BorderLayout.EAST);
@@ -74,6 +78,11 @@ public class MainFrame extends JFrame {
 		}
 
 		// 기존 AI 거울 창 실행
-		new MirrorDialog(this, scanner, inventoryPanel).setVisible(true);
+		new MirrorDialog(this, scanner, new ItemAcquiredListener() {
+			@Override
+			public boolean onItemAcquired(ItemType item) {
+				return interactionManager.getItem(true, item);
+			}
+		}).setVisible(true);
 	}
 }
