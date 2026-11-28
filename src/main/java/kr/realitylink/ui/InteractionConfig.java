@@ -94,6 +94,33 @@ public class InteractionConfig {
 	public static final double LIGHT_SWITCH_Y_MIN = 0.429;
 	public static final double LIGHT_SWITCH_Y_MAX = 0.721;
 	
+	// 문
+	public static final double DOOR_X_MIN = 0.548;
+	public static final double DOOR_X_MAX = 0.827;
+
+	public static final double DOOR_Y_MIN = 0.243;
+	public static final double DOOR_Y_MAX = 0.991;
+	
+	// 열쇠 홈
+	private static final double KEY_GROOVE_WIDTH = 37.0 / 418;
+	
+	private static final double[] KEY_GROOVE_X = {
+		    171.0 / 418,
+		    217.0 / 418,
+		    263.0 / 418,
+		    310.0 / 418
+		};
+	
+	private static final double KEY_GROOVE_Y_MIN = 0.28;
+	private static final double KEY_GROOVE_Y_MAX = 0.63;
+
+	// 열쇠 화면 돌아가기 버튼
+	public static final double KEY_EXIT_X_MIN = 383.0 / 418;
+	public static final double KEY_EXIT_X_MAX = 408.0 / 418;
+	
+	public static final double KEY_EXIT_Y_MIN = 189.0 / 224;
+	public static final double KEY_EXIT_Y_MAX = 215.0 / 224;
+	
 	// 범위를 문자열로 반환하는 메서드
 	public static double[] getBounds(String object) {
 		try {
@@ -120,5 +147,16 @@ public class InteractionConfig {
 	            && x <= width * bounds[1]
 	            && y >= height * bounds[2]
 	            && y <= height * bounds[3];
+	}
+	
+	// (index + 1)번 홈 범위를 반환하는 메서드
+	public static double[] getKeyGrooveBounds(int index) {
+
+	    return new double[] {
+	        KEY_GROOVE_X[index],
+	        KEY_GROOVE_X[index] + KEY_GROOVE_WIDTH,
+	        KEY_GROOVE_Y_MIN,
+	        KEY_GROOVE_Y_MAX
+	    };
 	}
 }

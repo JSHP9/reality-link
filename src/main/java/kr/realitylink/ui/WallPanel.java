@@ -26,6 +26,7 @@ public class WallPanel extends JPanel {
 	private InventoryPanel inventoryPanel;
 	private JPopupMenu dialoguePopup;
 	private Timer dialogueTimer;
+	private KeyPanel keyPanel;
 	private JPanel[] walls, walls_dark;
 	private int currentwall = 0;
 	private final Runnable onMirrorClick;
@@ -49,7 +50,6 @@ public class WallPanel extends JPanel {
 			path = "/assets/room/wall" + (index + 1) + ".png";
 		}
 		ImageIcon image = new ImageIcon(getClass().getResource(path));
-		
 
 		// 벽 이미지 그리기 & 아이템 그리기
 		JLabel label = new JLabel() {
@@ -325,6 +325,31 @@ public class WallPanel extends JPanel {
 
 					return;
 				}
+
+				// 문 상호작용
+				if (wallIndex == 2 && InteractionConfig.isInside(e, InteractionConfig.getBounds("DOOR"))) {
+
+					if (gameState.isDoorOpened()) {
+						showDialog("탈출이드아앗!!!! (당근 임시)");
+						return;
+					} else if (inventoryPanel.getSelectedItem() != ItemType.KEY) {
+						if (gameState.isFirstDoor()) {
+							gameState.setFirstDoor(false);
+							showDialogs(1500, "흠집까지 똑같아…", "설마 정말로 이 문으로 들어왔던 건가?");
+							return;
+						}
+						showDialog("문이 잠겨 있다. 열쇠가 필요할 것 같다.");
+
+					} else if (interactionManager.openDoor(true, keyPanel.getDepths())) {
+						showDialog("철컥. 문이 열렸다!");
+						return;
+					} else {
+						showDialog("열쇠가 맞지 않는다. 홈의 모양이 다른 것 같다.");
+						return;
+					}
+
+					return;
+				}
 			}
 		});
 
@@ -353,8 +378,8 @@ public class WallPanel extends JPanel {
 		}
 	};
 
-	public WallPanel(Runnable onMirrorClick, InventoryPanel inventoryPanel,
-			GameState gameState, InteractionManager interactionManager) {
+	public WallPanel(Runnable onMirrorClick, InventoryPanel inventoryPanel, GameState gameState,
+			InteractionManager interactionManager) {
 		this.onMirrorClick = onMirrorClick;
 		this.inventoryPanel = inventoryPanel;
 		this.gameState = gameState;
@@ -373,6 +398,13 @@ public class WallPanel extends JPanel {
 			walls_dark[i] = createWall(i, true);
 			add(walls_dark[i], "wall" + i + "_dark");
 		}
+
+		keyPanel = new KeyPanel(new Runnable() {
+			@Override
+			public void run() {
+				showWall(currentwall);
+			}
+		});
 
 		ventInside.addMouseListener(new MouseAdapter() {
 			@Override
@@ -409,6 +441,16 @@ public class WallPanel extends JPanel {
 		});
 
 		add(ventInside, "wall4");
+		add(keyPanel, "key");
+	}
+
+	// 열쇠 조작 화면 열기
+	public void openKeyPanel() {
+		if (gameState.isInputLocked()) {
+	        return;
+	    }
+		
+		cardLayout.show(this, "key");
 	}
 
 	// 벽 보이기

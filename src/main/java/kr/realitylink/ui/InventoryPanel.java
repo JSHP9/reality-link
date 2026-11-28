@@ -28,6 +28,7 @@ public class InventoryPanel extends JPanel implements ItemAcquiredListener {
 	private int selectedSlotIndex = -1;
 	private int hoveredSlotIndex = -1;
 	private Timer closeTimer;
+	private Runnable onKeyUse;
 
 	private static final int SLOT_X = 25;
 	private static final int SLOT_START_Y = 25;
@@ -38,6 +39,8 @@ public class InventoryPanel extends JPanel implements ItemAcquiredListener {
 		setPreferredSize(new Dimension(100, 0));
 		setLayout(new BorderLayout());
 		inventoryImage = new ImageIcon(getClass().getResource("/assets/room/inventory.png"));
+		
+		inventory.add(ItemType.KEY);
 
 		// 인벤토리
 		label = new JLabel() {
@@ -181,7 +184,7 @@ public class InventoryPanel extends JPanel implements ItemAcquiredListener {
 				if (item == ItemType.BOOK) {
 					g.drawString("무언가 적어넣을 수 있을 것 같다.", (int) (getWidth() * 0.106), (int) (getHeight() * 0.39));
 				} else if (item == ItemType.KEY) {
-					g.drawString("뇌 과부하 이슈로 텍스트 고민 좀", (int) (getWidth() * 0.106), (int) (getHeight() * 0.39));
+					g.drawString("형태가 마음대로 변하는 이상한 열쇠다.", (int) (getWidth() * 0.106), (int) (getHeight() * 0.39));
 				}
 
 			}
@@ -208,6 +211,12 @@ public class InventoryPanel extends JPanel implements ItemAcquiredListener {
 
 				if (SwingUtilities.isLeftMouseButton(e) && x >= 0.302 && x <= 0.608 && y >= 0.773 && y <= 0.932) {
 					System.out.println(item.displayName() + " 사용");
+					if (item == ItemType.KEY) {
+					    if (onKeyUse != null) {
+					        popup.setVisible(false);
+					        onKeyUse.run();
+					    }
+					}
 				}
 			}
 		};
@@ -251,6 +260,11 @@ public class InventoryPanel extends JPanel implements ItemAcquiredListener {
 		}
 		
 		return false;
+	}
+	
+	// 외부 명령 저장 (열쇠 화면 전환용)
+	public void setOnKeyUse(Runnable onKeyUse) {
+	    this.onKeyUse = onKeyUse;
 	}
 
 	// 선택한 아이템 소모

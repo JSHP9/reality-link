@@ -1,5 +1,7 @@
 package kr.realitylink.game;
 
+import java.util.Arrays;
+
 import kr.realitylink.common.ItemType;
 import kr.realitylink.ui.InventoryPanel;
 
@@ -7,6 +9,9 @@ public class InteractionManager {
 
 	private final InventoryPanel inventoryPanel;
 	private final GameState gameState;
+	
+	// 임시 정답
+	private static final int[] DOOR_CODE = {2, 1, 3, 2};
 
 	public InteractionManager(InventoryPanel inventoryPanel, GameState gameState) {
 		this.inventoryPanel = inventoryPanel;
@@ -139,5 +144,21 @@ public class InteractionManager {
 
 		gameState.setLeverPlaced(true);
 		return true;
+	}
+	
+	// 문 잠금 해제
+	public boolean openDoor(boolean condition, int[] depths) {
+
+	    if (!useItem(condition && !gameState.isDoorOpened(),
+	            ItemType.KEY, false)) {
+	        return false;
+	    }
+
+	    if (!gameState.isCorrectDoorKey(depths)) {
+	        return false;
+	    }
+
+	    gameState.setDoorOpened(true);
+	    return true;
 	}
 }

@@ -1,6 +1,7 @@
 package kr.realitylink.game;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 
 import kr.realitylink.common.ItemType;
 
@@ -28,9 +29,15 @@ public class GameState {
 
 	// 조명 상태
 	private boolean lightsOff = false;
+	
+	// 문 개폐 상태
+	private boolean doorOpened = false;
 
 	// 한 번 획득한 아이템 기록
 	private final ArrayList<ItemType> collectedItems = new ArrayList<>();
+	
+	// 문 정답 (임시)
+	private final int[] doorAnswer = {2, 1, 3, 2};
 	
 	//최초 상호작용 관련 메서드
 	public boolean isFirstMirror() {
@@ -141,6 +148,19 @@ public class GameState {
 
 	public void setLightsOff(boolean lightsOff) {
 		this.lightsOff = lightsOff;
+	}
+	
+	// 문 관련 메서드
+	public boolean isCorrectDoorKey(int[] depths) {
+	    return Arrays.equals(doorAnswer, depths);
+	}
+	
+	public boolean isDoorOpened() {
+	    return doorOpened;
+	}
+
+	public void setDoorOpened(boolean doorOpened) {
+	    this.doorOpened = doorOpened;
 	}
 
 	// 아이템 획득 이력 관련 메서드

@@ -39,6 +39,13 @@ public class MainFrame extends JFrame {
 		JPanel gamePanel = new JPanel(new BorderLayout());
 
 		WallPanel wallPanel = new WallPanel(this::openMirror, inventoryPanel, gameState, interactionManager);
+		
+		inventoryPanel.setOnKeyUse(new Runnable() {
+		    @Override
+		    public void run() {
+		        wallPanel.openKeyPanel();
+		    }
+		});
 
 		gamePanel.add(wallPanel, BorderLayout.CENTER);
 		gamePanel.add(inventoryPanel, BorderLayout.EAST);
