@@ -1,3 +1,4 @@
+
 package kr.realitylink.mirror;
 
 import kr.realitylink.ai.CameraService;
@@ -8,316 +9,335 @@ import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
+
 import javax.swing.*;
 import org.opencv.videoio.Videoio;
 
-// 거울 화면에서 카메라, 촬영 판정, 아이템 가져오기를 연결
+// 거울 화면 및 아이템 획득 관리
 public final class MirrorDialog extends JDialog {
-	private static final Color PANEL = new Color(33, 27, 29);
-	private static final Color INK = new Color(232, 223, 217);
 
-	private final MirrorScanner scanner;
-	// 가져오기를 누르면 승인된 아이템을 게임 쪽에 넘기는 콜백
-	private final ItemAcquiredListener listener;
+    private static final Color PANEL = new Color(33, 27, 29);
+    private static final Color INK = new Color(232, 223, 217);
 
-	// 아이템 임시 저장 변수
-	// 원래 ArrayList로 만드려했는데, 아이템 그냥 하나만 가져오기로 해서 ItemType으로 변경함.
-	private ItemType pendingItem;
+    private final MirrorScanner scanner;
+    private final CameraService camera;
+    private final ItemAcquiredListener listener;
 
-	// 카메라 영상과 획득 카드를 그리는 패널
-	private final MirrorPanel mirrorPanel = new MirrorPanel();
-	// 80ms마다 최신 영상 표시
-	private final Timer timer = new Timer(80, e -> updateCameraView()); 
+    private ItemType pendingItem; // 발견한 아이템
 
-	private final JLabel status = label("카메라를 연결하는 중입니다.");
-	private final JLabel progress = label("대기");
+    private final MirrorPanel mirrorPanel = new MirrorPanel();
+    private final Timer timer = new Timer(80, e -> updateCameraView());
 
-	private final JButton captureButton = button("스캔하기");
-	private final JButton claim = button("인벤토리에 가져오기");
-	private final JButton discard = button("버리기");
-	private final JButton closeButton = button("닫기");
+    private final JLabel status = label("카메라를 연결하는 중입니다.");
 
-	private boolean attached; // 스캐너 연결 여부
-	private boolean waitingForCamera; // 카메라 시작 대기
-	private boolean cameraStarted; // 카메라 시작 요청 여부
-	private boolean scanning; // YOLO 스캔 중
-	private boolean closed; // 창 종료 여부
+    private final JButton captureButton = button("스캔하기");
+    private final JButton claim = button("인벤토리에 가져오기");
+    private final JButton discard = button("버리기");
+    private final JButton closeButton = button("닫기");
 
+    private boolean attached; // 스캐너 연결 여부
+    private boolean waitingForCamera; // 카메라 시작 대기
+    private boolean scanning; // 스캔 중
+    private boolean closed; // 창 종료 여부
 
-	public MirrorDialog(Window owner, MirrorScanner scanner, ItemAcquiredListener listener) {
-		
-		// 부모 클래스 JDialog의 생성자를 호출해 거울 창 생성
-		// JDialog: 새로운 창 만드는 class
-		// ModalityType.APPLICATION_MODAL: 거울이 열리면 다른 게임 창 입력 차단
-		super(owner, "거울", ModalityType.APPLICATION_MODAL);
+    public MirrorDialog(Window owner, MirrorScanner scanner,
+                        ItemAcquiredListener listener) {
 
-	    this.scanner = scanner;
-	    this.listener = listener;
+        super(owner, "거울", ModalityType.APPLICATION_MODAL);
 
-	    setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        this.scanner = scanner;
+        this.camera = scanner.camera();
+        this.listener = listener;
 
-	    // 거울 화면
-	    createScreen();
+        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
 
-	    claim.setVisible(false);
-	    discard.setVisible(false);
-	    captureButton.setEnabled(false);
+        createScreen();
 
-	    // 버튼 클릭시 실행할 메소드
-	    captureButton.addActionListener(e -> capture());
-	    claim.addActionListener(e -> claimItem());
-	    discard.addActionListener(e -> discardItem());
-	    closeButton.addActionListener(e -> dispose());
-	    
-		// 거울 열면 카메라 준비
-	    // WindowAdapter: 창에서 발생하는 이벤트를 처리하는 클래스
-		addWindowListener(new WindowAdapter() {
-		    @Override
-		    public void windowOpened(WindowEvent event) {
-		    	 onWindowOpened();
-		    }
-		});
+        claim.setVisible(false);
+        discard.setVisible(false);
+        captureButton.setEnabled(false);
 
-		setSize(780, 665);
-		setMinimumSize(new Dimension(640, 490)); // 화면 최소 크기 지정
-		setLocationRelativeTo(owner); // 부모 기준 거울 가운데 배치
-	}
-	
-	private void createScreen() {
-		JPanel body = new JPanel(new BorderLayout(0, 12));
-		body.setBackground(PANEL);
-		body.setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20)); // 테두리 설정, 내부에 여백 설정
-		
-		JLabel instruction = label("물체를 화면에 보이도록 놓고 스캔하기를 누르세요.");
-		body.add(instruction, BorderLayout.NORTH);
-		body.add(mirrorPanel, BorderLayout.CENTER);
-		
-		JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 4));
-		buttons.setOpaque(false);
-		
-		buttons.add(progress);
-		buttons.add(captureButton);
-		buttons.add(claim);
-		buttons.add(discard);     
-		buttons.add(closeButton); 
-		
-		JPanel footer = new JPanel(new BorderLayout(0, 4));  
-		footer.setOpaque(false);
-		
-		footer.add(status, BorderLayout.NORTH);
-		footer.add(buttons, BorderLayout.SOUTH);
-		body.add(footer, BorderLayout.SOUTH);
-		
-		setContentPane(body);
-	}
-	
-	// 창 열리면 카메라 사용 준비
-	private void onWindowOpened() {
-		if (closed)
-			return;
-		// 카메라 사용 상태 등록
-		attached = scanner.attach();
-		
-		if (!attached) {
-			status.setText("거울을 열 수 없습니다.");
-			return;
-		}
-		
-		// 카메라 시작 상태
-		waitingForCamera = true; 
-		
-		if (scanner.camera().isRunning())
-			status.setText("이전 카메라 연결을 정리하는 중입니다.");
-		
-		// 주기적으로 카메라 상태 확인하기 위해 타이머 설정
-		timer.start();
-		// 카메라 상태 확인
-		updateCameraView();
-			
-	}
+        // 버튼 이벤트
+        captureButton.addActionListener(e -> capture());
+        claim.addActionListener(e -> claimItem());
+        discard.addActionListener(e -> discardItem());
+        closeButton.addActionListener(e -> dispose());
 
-	// 카메라 영상을 화면에 표시
-	private void updateCameraView() {
-	    if (closed)
-	        return;
+        // 거울을 열면 카메라 준비
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowOpened(WindowEvent e) {
+                onWindowOpened();
+            }
+        });
 
-	    CameraService camera = scanner.camera();
+        setSize(780, 665);
+        setMinimumSize(new Dimension(640, 490));
+        setLocationRelativeTo(owner);
+    }
 
-	    // 이전 카메라가 종료되면 새로 시작
-	    if (waitingForCamera && !camera.isRunning())
-	        startCamera();
+    // 화면 구성
+    private void createScreen() {
 
-	    BufferedImage frame = cameraStarted ? camera.latest() : null;
-	    mirrorPanel.setFrame(frame);
+        JPanel body = new JPanel(new BorderLayout(0, 12));
+        body.setBackground(PANEL);
+        body.setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
 
-	    if (frame != null && status.getText().equals("카메라 연결 중"))
-	        status.setText("물체를 화면에 올리고 스캔하기를 누르세요.");
+        JLabel instruction = label("물체를 화면에 보이도록 놓고 스캔하기를 누르세요.");
 
-	    // 영상이 있고 스캔 중이 아닐 때만 버튼 활성화
-	    captureButton.setEnabled(!scanning && pendingItem == null && frame != null);
-	}
+        body.add(instruction, BorderLayout.NORTH);
+        body.add(mirrorPanel, BorderLayout.CENTER);
 
+        // 버튼 패널
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 4));
+        buttons.setOpaque(false);
 
+        buttons.add(captureButton);
+        buttons.add(claim);
+        buttons.add(discard);
+        buttons.add(closeButton);
 
-	private void startCamera() {
-	    waitingForCamera = false;
-	    cameraStarted = true;
-	    status.setText("카메라 연결 중");
-	
-	    // 카메라 종료 시 화면 상태 변경
-	    scanner.camera().start(0, Videoio.CAP_DSHOW, () -> onEdt(() -> {
-	        cameraStarted = false;
-	        status.setText("카메라가 종료되었습니다. 거울을 다시 열어 주세요.");
-	    }));
-	}
+        // 상태 및 버튼 표시
+        JPanel footer = new JPanel(new BorderLayout(0, 4));
+        footer.setOpaque(false);
 
-	// 카메라 사진을 YOLO에 보내기
-	private void capture() {
-	    if (scanning || closed || pendingItem != null)
-	        return;
+        footer.add(status, BorderLayout.NORTH);
+        footer.add(buttons, BorderLayout.SOUTH);
 
-	    BufferedImage frame = scanner.camera().latest();
+        body.add(footer, BorderLayout.SOUTH);
 
-	    if (frame == null)
-	        return;
+        setContentPane(body);
+    }
 
-	    scanning = true;
-	    captureButton.setEnabled(false);
-	    status.setText("물체를 찾는 중입니다.");
+    // 카메라 사용 준비
+    private void onWindowOpened() {
 
-	    // YOLO 탐지 결과를 화면에 표시
-	    scanner.scanYolo(frame, item -> onEdt(() -> {
-	        scanning = false;
-	        showDetectedItem(item);
-	        updateCameraView();
-	    }));
-	}
+        if (closed)
+            return;
 
-	// 탐지한 아이템 표시
-	private void showDetectedItem(ItemType item) {
-	    pendingItem = item;
+        attached = scanner.attach();
 
-	    if (item == null) {
-	        status.setText("물체를 찾지 못했습니다. 다시 스캔하세요.");
-	        return;
-	    }
+        if (!attached) {
+            status.setText("거울을 열 수 없습니다.");
+            return;
+        }
 
-	    mirrorPanel.showAcquired(item);
-	    status.setText("아이템을 발견했습니다.");
-	    claim.setVisible(true);
-	    discard.setVisible(true);
-	}
+        waitingForCamera = true;
 
+        if (camera.isRunning())
+            status.setText("이전 카메라 연결을 정리하는 중입니다.");
 
-	// 가져오기 버튼을 누르면 아이템을 게임에 전달하고 거울을 닫음
-	private void claimItem() {
+        timer.start();
+        updateCameraView();
+    }
 
-		if (closed || pendingItem == null)
-			return;
+    // 카메라 실행 및 영상 갱신
+    private void updateCameraView() {
 
-		// 아이템 게임에 전달
-		listener.onItemAcquired(pendingItem);
+        if (closed)
+            return;
 
-		dispose();
-	}
-	
-	// 아이템 가져오지 않고 버림
-	private void discardItem() {
-	    pendingItem = null;
-	    mirrorPanel.card.setVisible(false);
-	    claim.setVisible(false);
-	    discard.setVisible(false);
+        // 이전 카메라가 종료되면 시작
+        if (waitingForCamera) {
 
-	    progress.setText("대기");
-	    status.setText("다시 스캔하세요.");
-	}
+            if (camera.isRunning())
+                return;
 
-	// 카메라나 YOLO에서 받은 결과는 화면 스레드에서 반영.
-	private void onEdt(Runnable task) {
-		SwingUtilities.invokeLater(() -> { // UI 변경 작업을 Swing 스레드에 예약
-			if (!closed && isDisplayable())
-				task.run();
-		});
-	}
+            waitingForCamera = false;
+            status.setText("카메라 연결 중");
 
-	@Override
-	public void dispose() {
-		if (closed)
-			return;
-		closed = true;
-		timer.stop();
-		// 이 창이 사용권을 얻었으면 진행 중인 스캔과 카메라를 정리함.
-		if (attached)
-			scanner.detach();
-		super.dispose();
-	}
+            camera.start(0, Videoio.CAP_DSHOW, () -> onEdt(() -> {
+                status.setText("카메라가 종료되었습니다. 거울을 다시 열어 주세요.");
+            }));
+        }
 
-	private static JLabel label(String text) {
-		JLabel label = new JLabel(text, SwingConstants.CENTER);
-		label.setForeground(INK);
-		return label;
-	}
+        // 최신 영상 표시
+        BufferedImage frame = camera.latest();
+        mirrorPanel.setFrame(frame);
 
-	private static JButton button(String text) {
-		JButton button = new JButton(text);
-		button.setBackground(new Color(33, 27, 29));
-		button.setForeground(INK);
-		return button;
-	}
+        if (frame != null && status.getText().equals("카메라 연결 중"))
+            status.setText("물체를 화면에 올리고 스캔하기를 누르세요.");
 
-	private static final class MirrorPanel extends JPanel {
-		// 화면에 마지막으로 넘긴 프레임.
-		private BufferedImage frame;
-		JPanel card = new JPanel(new BorderLayout(0, 8));
-		private JLabel itemName = label("");
-		private JLabel itemPicture = label("");
+        captureButton.setEnabled(
+            frame != null && !scanning && pendingItem == null
+        );
+    }
 
-		MirrorPanel() {
-			super(new GridLayout(1, 1));
-			setBackground(PANEL);
+    // 사진 촬영 및 YOLO 실행
+    private void capture() {
 
-			// 미리 화면만 만들어둠
-			card.setBackground(PANEL);
+        if (closed || waitingForCamera || scanning || pendingItem != null)
+            return;
 
-			card.add(label("아이템 발견"), BorderLayout.NORTH);
-			card.add(itemPicture, BorderLayout.CENTER);
-			card.add(itemName, BorderLayout.SOUTH);
+        BufferedImage frame = camera.latest();
 
-			add(card);
-			card.setVisible(false);
-		}
+        if (frame == null)
+            return;
 
-		void setFrame(BufferedImage image) {
-			frame = image;
-			repaint();
-		}
+        scanning = true;
+        captureButton.setEnabled(false);
+        status.setText("물체를 찾는 중입니다.");
 
-		void showAcquired(ItemType item) {
-		    // 실제 이미지 경로 확인
-		    String path = item.imageFile();
+        scanner.scanYolo(frame, item -> onEdt(() -> showDetectedItem(item)));
+    }
 
-		    // 아이템 이미지 불러오기
-		    ImageIcon icon = new ImageIcon(MirrorDialog.class.getResource(path));
-		    // 이미지 크기 확대 (520X520)
-		    Image image = icon.getImage().getScaledInstance(520, 520, Image.SCALE_SMOOTH);
-		    itemPicture.setIcon(new ImageIcon(image));
+    // 탐지 결과 표시
+    private void showDetectedItem(ItemType item) {
 
-		    itemName.setText("발견한 아이템: " + item.displayName());
-		    card.setVisible(true);
-		}
+        scanning = false;
+        pendingItem = item;
 
-		@Override
-		protected void paintComponent(Graphics graphics) {
-			super.paintComponent(graphics);
-			if (frame == null)
-				return;
-			// 영상 비율을 유지한 채 패널 안에 들어갈 크기를 구한다.
-			double scale = Math.min((double) getWidth() / frame.getWidth(), (double) getHeight() / frame.getHeight());
-			int width = (int) (frame.getWidth() * scale);
-			int height = (int) (frame.getHeight() * scale);
-			int x = (getWidth() - width) / 2;
-			int y = (getHeight() - height) / 2;
-			graphics.drawImage(frame, x, y, width, height, null);
-		}
-	}
+        if (item == null) {
+            status.setText("물체를 찾지 못했습니다. 다시 스캔하세요.");
+        } else {
+            mirrorPanel.showAcquired(item);
+            status.setText("아이템을 발견했습니다.");
+
+            claim.setVisible(true);
+            discard.setVisible(true);
+        }
+
+        updateCameraView();
+    }
+
+    // 아이템 획득
+    private void claimItem() {
+
+        if (closed || pendingItem == null)
+            return;
+
+        listener.onItemAcquired(pendingItem);
+        dispose();
+    }
+
+    // 아이템 버리기
+    private void discardItem() {
+
+        pendingItem = null;
+
+        mirrorPanel.card.setVisible(false);
+        claim.setVisible(false);
+        discard.setVisible(false);
+
+        status.setText("다시 스캔하세요.");
+        updateCameraView();
+    }
+
+    // 화면 스레드에서 작업 실행
+    private void onEdt(Runnable task) {
+
+        SwingUtilities.invokeLater(() -> {
+            if (!closed && isDisplayable())
+                task.run();
+        });
+    }
+
+    // 거울 종료
+    @Override
+    public void dispose() {
+
+        if (closed)
+            return;
+
+        closed = true;
+        timer.stop();
+
+        if (attached)
+            scanner.detach();
+
+        super.dispose();
+    }
+
+    // 레이블 생성
+    private static JLabel label(String text) {
+
+        JLabel label = new JLabel(text, SwingConstants.CENTER);
+        label.setForeground(INK);
+
+        return label;
+    }
+
+    // 버튼 생성
+    private static JButton button(String text) {
+
+        JButton button = new JButton(text);
+        button.setBackground(PANEL);
+        button.setForeground(INK);
+
+        return button;
+    }
+
+    // 카메라 영상 및 아이템 출력 패널
+    private static final class MirrorPanel extends JPanel {
+
+        private BufferedImage frame;
+
+        private JPanel card = new JPanel(new BorderLayout(0, 8));
+
+        private JLabel itemName = label("");
+        private JLabel itemPicture = label("");
+
+        MirrorPanel() {
+
+            super(new GridLayout(1, 1));
+
+            setBackground(PANEL);
+            card.setBackground(PANEL);
+
+            card.add(label("아이템 발견"), BorderLayout.NORTH);
+            card.add(itemPicture, BorderLayout.CENTER);
+            card.add(itemName, BorderLayout.SOUTH);
+
+            add(card);
+            card.setVisible(false);
+        }
+
+        // 카메라 영상 갱신
+        void setFrame(BufferedImage image) {
+
+            frame = image;
+            repaint();
+        }
+
+        // 획득한 아이템 이미지 표시
+        void showAcquired(ItemType item) {
+
+            String path = item.imageFile();
+
+            ImageIcon icon = new ImageIcon(MirrorDialog.class.getResource(path));
+
+            Image image = icon.getImage()
+                .getScaledInstance(520, 520, Image.SCALE_SMOOTH);
+
+            itemPicture.setIcon(new ImageIcon(image));
+            itemName.setText("발견한 아이템: " + item.displayName());
+
+            card.setVisible(true);
+        }
+
+        // 카메라 영상 그리기
+        @Override
+        protected void paintComponent(Graphics g) {
+
+            super.paintComponent(g);
+
+            if (frame == null || card.isVisible())
+                return;
+
+            // 영상 비율 유지
+            double scale = Math.min(
+                (double) getWidth() / frame.getWidth(),
+                (double) getHeight() / frame.getHeight()
+            );
+
+            int width = (int) (frame.getWidth() * scale);
+            int height = (int) (frame.getHeight() * scale);
+
+            // 화면 가운데 배치
+            int x = (getWidth() - width) / 2;
+            int y = (getHeight() - height) / 2;
+
+            g.drawImage(frame, x, y, width, height, null);
+        }
+    }
 }
