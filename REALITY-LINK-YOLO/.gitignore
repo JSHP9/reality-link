@@ -2,7 +2,6 @@
 /.runtime/
 /local.properties
 *.pt
-!yolov8s.pt
 __pycache__/
 /frame.png
 /result.txt
