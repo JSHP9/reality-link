@@ -1,65 +1,35 @@
-
 package kr.realitylink.mirror;
 
-import com.github.cliftonlabs.json_simple.JsonException;
-import com.github.cliftonlabs.json_simple.Jsoner;
 import kr.realitylink.common.ItemType;
-
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.*;
-import java.util.Map;
-import java.util.Properties;
 
-// 사진을 Python YOLO로 분석하고 게임 아이템으로 변환
-final class YoloClient {
+// YOLO로 분석 후 아이템으로 변환
+class YoloClient {
 
-    // Python 프로젝트 폴더
-    private final File folder = new File(
-        System.getProperty("realitylink.yolo.dir", "REALITY-LINK-YOLO")
-    ).getAbsoluteFile();
+    // python 프로젝트 폴더
+    private final File folder = new File("REALITY-LINK-YOLO").getAbsoluteFile();
 
-    ItemType detect(BufferedImage frame)
-            throws IOException, InterruptedException {
+    ItemType detect(BufferedImage frame) {
 
-        // Python과 모델 경로 설정
-        Properties config = new Properties();
-        File configFile = new File(folder, "local.properties");
-
-        if (configFile.exists()) {
-            try (FileReader reader = new FileReader(configFile)) {
-                config.load(reader);
-            }
-        }
-
-        String pythonPath = config.getProperty("python", ".venv/Scripts/python.exe");
-        File python = new File(pythonPath);
-
-        // 상대경로일 때만 프로젝트 폴더를 붙임
-        if (!python.isAbsolute())
-            python = new File(folder, pythonPath);
-
-        String modelPath = config.getProperty("model", "yolov8s.pt");
-        File model = new File(modelPath);
-
-        if (!model.isAbsolute())
-            model = new File(folder, modelPath);
-
+        // python 실행 파일 및 모델 경로 설정
+    	File python = new File(folder, ".venv/Scripts/python.exe");
+        File model = new File(folder, "yolov8s.pt");
         File script = new File(folder, "detect_image.py");
 
-        // 사진과 결과 파일
         File input = new File(folder, "frame.png");
-        File output = new File(folder, "result.json");
+        File output = new File(folder, "result.txt");
 
         Process process = null;
 
         try {
-            // 카메라 사진을 PNG로 저장
-            try (FileOutputStream out = new FileOutputStream(input)) {
-                ImageIO.write(frame, "png", out);
-            }
+            // 이미지를 PNG로 저장
+            FileOutputStream imageOut = new FileOutputStream(input);
+            ImageIO.write(frame, "png", imageOut);
+            imageOut.close();
 
-            // Java에서 Python 실행
+            // java에서 python 실행
             ProcessBuilder command = new ProcessBuilder(
                 python.getPath(), "-X", "utf8",
                 script.getPath(), input.getPath(), model.getPath()
@@ -71,55 +41,50 @@ final class YoloClient {
 
             process = command.start();
 
-            // Python 종료까지 대기
-            int exitCode = process.waitFor();
-
-            if (exitCode != 0)
+            // python 종료까지 대기
+            if (process.waitFor() != 0)
                 return null;
 
-            // JSON 파일 읽기
-            try (BufferedReader reader = new BufferedReader(
-                    new FileReader(output))) {
+            // 탐지 결과 파일 읽기
+            FileReader fileReader = new FileReader(output);
+            BufferedReader reader = new BufferedReader(fileReader);
 
-                String json = reader.readLine();
+            String result = reader.readLine();
+            reader.close();
 
-                return parseItem(json);
-            }
+            // 아이템 번호 정수 변환
+            int classId = Integer.parseInt(result);
+            return parseItem(classId);
+
+        } catch (IOException e) {
+            return null;
+
+        } catch (InterruptedException e) {
+            return null;
 
         } finally {
-            // Python 및 파일 정리
+            // python 및 파일 정리
             if (process != null && process.isAlive())
                 process.destroyForcibly();
-
 
             input.delete();
             output.delete();
         }
     }
 
-    // YOLO 결과를 게임 아이템으로 변환
-    static ItemType parseItem(String json) {
+    // YOLO 결과를 아이템으로 변환
+    private ItemType parseItem(int classId) {
+        if (classId == 41)
+            return ItemType.CUP;
 
-        Map<?, ?> result;
+        if (classId == 67)
+            return ItemType.PHONE;
 
-        try {
-            // JSON을 Map으로 변환
-            result = (Map<?, ?>) Jsoner.deserialize(json);
-        } catch (JsonException e) {
-            return null;
-        }
+        if (classId == 73)
+            return ItemType.BOOK;
 
-        Number id = (Number) result.get("classId");
-
-        if (id == null)
-            return null;
-
-        int classId = id.intValue();
-
-        if (classId == 41) return ItemType.CUP;
-        if (classId == 67) return ItemType.PHONE;
-        if (classId == 73) return ItemType.BOOK;
-        if (classId == 76) return ItemType.SCISSORS;
+        if (classId == 76)
+            return ItemType.SCISSORS;
 
         return null;
     }

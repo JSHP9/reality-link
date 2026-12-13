@@ -1,17 +1,18 @@
 package kr.realitylink.ai;
 
 import java.awt.image.BufferedImage;
-import java.awt.image.DataBufferByte;
 import org.opencv.core.Mat;
+import org.opencv.highgui.HighGui;
 import org.opencv.videoio.VideoCapture;
 import org.opencv.videoio.Videoio;
+import nu.pattern.OpenCV;
 
 // 카메라 영상 관리
 public class CameraService {
 
     private Thread cameraThread;
-    private volatile boolean stopRequested;
-    private volatile BufferedImage latest;
+    private boolean stopRequested;
+    private BufferedImage latest;
 
     public boolean isRunning() {
         return cameraThread != null && cameraThread.isAlive();
@@ -23,18 +24,17 @@ public class CameraService {
 
     // 카메라 실행
     public void start(int index, int backend, Runnable finished) {
-
         if (isRunning())
             return;
 
         stopRequested = false;
 
         cameraThread = new Thread(() -> {
-
-            nu.pattern.OpenCV.loadLocally();
+            // opencv 라이브러리 불러옴
+            OpenCV.loadLocally();
 
             VideoCapture capture = new VideoCapture();
-            Mat mat = new Mat();
+            Mat mat = new Mat(); // opencv 이미지 저장 객체
 
             try {
                 if (!capture.open(index, backend))
@@ -48,40 +48,24 @@ public class CameraService {
                     if (!capture.read(mat) || mat.empty())
                         break;
 
-                    latest = toImage(mat);
+                    // opencv 이미지를 java 이미지로 변환
+                    latest = (BufferedImage) HighGui.toBufferedImage(mat);
                 }
 
             } finally {
-                // 카메라 자원 해제
+                // 카메라 해제
                 mat.release();
                 capture.release();
-
                 latest = null;
                 finished.run();
             }
         });
 
-        cameraThread.setDaemon(true);
         cameraThread.start();
     }
 
-    // 카메라 종료 요청
+    // 카메라 종료
     public void stop() {
         stopRequested = true;
-    }
-
-    // OpenCV 이미지를 Java 이미지로 변환
-    private BufferedImage toImage(Mat mat) {
-
-        BufferedImage image = new BufferedImage(
-            mat.cols(), mat.rows(), BufferedImage.TYPE_3BYTE_BGR);
-
-        DataBufferByte buffer =
-            (DataBufferByte) image.getRaster().getDataBuffer();
-
-        byte[] data = buffer.getData();
-        mat.get(0, 0, data);
-
-        return image;
     }
 }

@@ -1,15 +1,12 @@
-
 package kr.realitylink.mirror;
 
 import kr.realitylink.ai.CameraService;
 import kr.realitylink.common.ItemType;
 import kr.realitylink.common.ItemAcquiredListener;
-
 import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
-
 import javax.swing.*;
 import org.opencv.videoio.Videoio;
 
@@ -26,7 +23,7 @@ public final class MirrorDialog extends JDialog {
     private ItemType pendingItem; // 발견한 아이템
 
     private final MirrorPanel mirrorPanel = new MirrorPanel();
-    private final Timer timer = new Timer(80, e -> updateCameraView());
+    private final Timer timer = new Timer(80, e -> updateCameraView()); // 영상 갱신
 
     private final JLabel status = label("카메라를 연결하는 중입니다.");
 
@@ -40,10 +37,8 @@ public final class MirrorDialog extends JDialog {
     private boolean scanning; // 스캔 중
     private boolean closed; // 창 종료 여부
 
-    public MirrorDialog(Window owner, MirrorScanner scanner,
-                        ItemAcquiredListener listener) {
-
-        super(owner, "거울", ModalityType.APPLICATION_MODAL);
+    public MirrorDialog(Window owner, MirrorScanner scanner, ItemAcquiredListener listener) {
+        super(owner, "거울", ModalityType.APPLICATION_MODAL); // 거울 열렸을때 방탈출 상호작용 못함.
 
         this.scanner = scanner;
         this.camera = scanner.camera();
@@ -78,7 +73,6 @@ public final class MirrorDialog extends JDialog {
 
     // 화면 구성
     private void createScreen() {
-
         JPanel body = new JPanel(new BorderLayout(0, 12));
         body.setBackground(PANEL);
         body.setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
@@ -111,7 +105,6 @@ public final class MirrorDialog extends JDialog {
 
     // 카메라 사용 준비
     private void onWindowOpened() {
-
         if (closed)
             return;
 
@@ -133,20 +126,18 @@ public final class MirrorDialog extends JDialog {
 
     // 카메라 실행 및 영상 갱신
     private void updateCameraView() {
-
         if (closed)
             return;
 
         // 이전 카메라가 종료되면 시작
         if (waitingForCamera) {
-
             if (camera.isRunning())
                 return;
 
             waitingForCamera = false;
             status.setText("카메라 연결 중");
-
-            camera.start(0, Videoio.CAP_DSHOW, () -> onEdt(() -> {
+            // CAP_DSHOW로 일단 아무거나 연결. 종료 후 runUI 실행
+            camera.start(0, Videoio.CAP_DSHOW, () -> runUI(() -> {
                 status.setText("카메라가 종료되었습니다. 거울을 다시 열어 주세요.");
             }));
         }
@@ -156,11 +147,9 @@ public final class MirrorDialog extends JDialog {
         mirrorPanel.setFrame(frame);
 
         if (frame != null && status.getText().equals("카메라 연결 중"))
-            status.setText("물체를 화면에 올리고 스캔하기를 누르세요.");
+            status.setText("카메라 연결 완료");
 
-        captureButton.setEnabled(
-            frame != null && !scanning && pendingItem == null
-        );
+        captureButton.setEnabled(frame != null && !scanning && pendingItem == null);
     }
 
     // 사진 촬영 및 YOLO 실행
@@ -178,12 +167,11 @@ public final class MirrorDialog extends JDialog {
         captureButton.setEnabled(false);
         status.setText("물체를 찾는 중입니다.");
 
-        scanner.scanYolo(frame, item -> onEdt(() -> showDetectedItem(item)));
+        scanner.scanYolo(frame, item -> runUI(() -> showDetectedItem(item)));
     }
 
     // 탐지 결과 표시
     private void showDetectedItem(ItemType item) {
-
         scanning = false;
         pendingItem = item;
 
@@ -202,7 +190,6 @@ public final class MirrorDialog extends JDialog {
 
     // 아이템 획득
     private void claimItem() {
-
         if (closed || pendingItem == null)
             return;
 
@@ -212,7 +199,6 @@ public final class MirrorDialog extends JDialog {
 
     // 아이템 버리기
     private void discardItem() {
-
         pendingItem = null;
 
         mirrorPanel.card.setVisible(false);
@@ -224,8 +210,7 @@ public final class MirrorDialog extends JDialog {
     }
 
     // 화면 스레드에서 작업 실행
-    private void onEdt(Runnable task) {
-
+    private void runUI(Runnable task) {
         SwingUtilities.invokeLater(() -> {
             if (!closed && isDisplayable())
                 task.run();
@@ -235,7 +220,6 @@ public final class MirrorDialog extends JDialog {
     // 거울 종료
     @Override
     public void dispose() {
-
         if (closed)
             return;
 
@@ -243,14 +227,13 @@ public final class MirrorDialog extends JDialog {
         timer.stop();
 
         if (attached)
-            scanner.detach();
+            scanner.close();
 
         super.dispose();
     }
 
     // 레이블 생성
     private static JLabel label(String text) {
-
         JLabel label = new JLabel(text, SwingConstants.CENTER);
         label.setForeground(INK);
 
@@ -259,7 +242,6 @@ public final class MirrorDialog extends JDialog {
 
     // 버튼 생성
     private static JButton button(String text) {
-
         JButton button = new JButton(text);
         button.setBackground(PANEL);
         button.setForeground(INK);
@@ -269,7 +251,6 @@ public final class MirrorDialog extends JDialog {
 
     // 카메라 영상 및 아이템 출력 패널
     private static final class MirrorPanel extends JPanel {
-
         private BufferedImage frame;
 
         private JPanel card = new JPanel(new BorderLayout(0, 8));
@@ -278,7 +259,6 @@ public final class MirrorDialog extends JDialog {
         private JLabel itemPicture = label("");
 
         MirrorPanel() {
-
             super(new GridLayout(1, 1));
 
             setBackground(PANEL);
@@ -294,20 +274,15 @@ public final class MirrorDialog extends JDialog {
 
         // 카메라 영상 갱신
         void setFrame(BufferedImage image) {
-
             frame = image;
             repaint();
         }
 
         // 획득한 아이템 이미지 표시
         void showAcquired(ItemType item) {
-
             String path = item.imageFile();
-
             ImageIcon icon = new ImageIcon(MirrorDialog.class.getResource(path));
-
-            Image image = icon.getImage()
-                .getScaledInstance(520, 520, Image.SCALE_SMOOTH);
+            Image image = icon.getImage().getScaledInstance(520, 520, Image.SCALE_SMOOTH);
 
             itemPicture.setIcon(new ImageIcon(image));
             itemName.setText("발견한 아이템: " + item.displayName());
@@ -318,7 +293,6 @@ public final class MirrorDialog extends JDialog {
         // 카메라 영상 그리기
         @Override
         protected void paintComponent(Graphics g) {
-
             super.paintComponent(g);
 
             if (frame == null || card.isVisible())
