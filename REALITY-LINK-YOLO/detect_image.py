@@ -1,6 +1,5 @@
 
 import contextlib
-import json
 import sys
 from pathlib import Path
 import cv2
@@ -34,15 +33,13 @@ def detect(image_path, model_path):
         verbose=False
     )
 
-    # 인식한 물체가 없으면 빈 리스트 반환
+    # 인식한 물체가 없으면 -1 반환
     if len(results[0].boxes) == 0:
-        return []
+        return -1
 
-    # 인식한 물체의 클래스 번호와 이름 반환
+    # 인식한 물체의 클래스 번호 반환
     box = results[0].boxes[0]
-    class_id = int(box.cls.item())
-
-    return [{"classId": class_id, "name": model.names[class_id]}]
+    return int(box.cls.item())
 
 
 if __name__ == "__main__":
@@ -51,10 +48,10 @@ if __name__ == "__main__":
     image_path = Path(sys.argv[1])
     model_path = Path(sys.argv[2]) if len(sys.argv) == 3 else MODEL_PATH
 
-    # YOLO 실행 로그가 JSON 출력에 섞이지 않도록 처리
-    with contextlib.redirect_stdout(sys.stderr): # Python 라이브러리가 출력하는 일반 메시지는 stderr로 보냄
+    # YOLO 실행 로그가 탐지 결과에 섞이지 않도록 처리
+    with contextlib.redirect_stdout(sys.stderr):
         settings.update({"sync": False})
-        detections = detect(image_path, model_path)
+        class_id = detect(image_path, model_path)
 
-    # 탐지 결과를 JSON으로 Java에 전달
-    print(json.dumps(detections[0] if detections else {}))
+    # 탐지 결과를 Java에 전달
+    print(class_id)
