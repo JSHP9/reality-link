@@ -26,6 +26,9 @@ public class GameState {
 	private boolean plantPlanted = false;
 	private boolean plantWatered = false;
 	private boolean leverPlaced = false;
+	private boolean circuitRevealed = false;
+	private boolean circuitCombined = false;
+	private boolean safeOpened = false;
 
 	// 조명 상태
 	private boolean lightsOff = false;
@@ -38,6 +41,9 @@ public class GameState {
 	
 	// 문 정답 (임시)
 	private final int[] doorAnswer = {2, 1, 3, 2};
+	
+	// 금고 정답 (임시)
+	private final String safeAnswer = "1234";
 	
 	//최초 상호작용 관련 메서드
 	public boolean isFirstMirror() {
@@ -161,6 +167,36 @@ public class GameState {
 
 	public void setDoorOpened(boolean doorOpened) {
 	    this.doorOpened = doorOpened;
+	}
+	
+	// 회로 퍼즐 관련 메서드
+	public boolean isCircuitRevealed() {
+	    return circuitRevealed;
+	}
+
+	public void setCircuitRevealed(boolean circuitRevealed) {
+	    this.circuitRevealed = circuitRevealed;
+	}
+		
+	public boolean isCircuitCombined() {
+		return circuitCombined;
+	}
+
+	public void setCircuitCombined(boolean circuitCombined) {
+		this.circuitCombined = circuitCombined;
+	}
+	
+	// 금고 관련 메서드
+	public boolean isCorrectSafeCode(String input) {
+	    return safeAnswer.equals(input);
+	}
+
+	public boolean isSafeOpened() {
+	    return safeOpened;
+	}
+
+	public void setSafeOpened(boolean safeOpened) {
+	    this.safeOpened = safeOpened;
 	}
 
 	// 아이템 획득 이력 관련 메서드

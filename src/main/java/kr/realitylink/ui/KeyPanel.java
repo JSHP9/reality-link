@@ -36,6 +36,9 @@ public class KeyPanel extends JPanel {
     private ImageIcon background;
     private JLabel label;
 
+    private final ImageIcon backImage = new ImageIcon(
+            getClass().getResource("/assets/objects/back.png"));
+
     public KeyPanel(Runnable onExit) {
 
         this.onExit = onExit;
@@ -75,6 +78,16 @@ public class KeyPanel extends JPanel {
 
                     g.fillRect(x, y, groovePixelWidth, groovePixelHeight);
                 }
+
+                // 돌아가기 버튼
+                g.drawImage(backImage.getImage(),
+                        (int) (width * InteractionConfig.BACK_X_MIN),
+                        (int) (height * InteractionConfig.BACK_Y_MIN),
+                        (int) (width * (InteractionConfig.BACK_X_MAX
+                                - InteractionConfig.BACK_X_MIN)),
+                        (int) (height * (InteractionConfig.BACK_Y_MAX
+                                - InteractionConfig.BACK_Y_MIN)),
+                        this);
             }
         };
 
@@ -109,23 +122,23 @@ public class KeyPanel extends JPanel {
                     }
                 }
 
-                // 우측 하단 화살표 클릭
-                if (x >= 383.0 / IMAGE_WIDTH &&
-                        x <= 408.0 / IMAGE_WIDTH &&
-                        y >= 189.0 / IMAGE_HEIGHT &&
-                        y <= 215.0 / IMAGE_HEIGHT) {
+                // 돌아가기 버튼 클릭
+                if (InteractionConfig.isInside(e,
+                        InteractionConfig.getBounds("BACK"))) {
 
                     if (onExit != null) {
                         onExit.run();
                     }
+
+                    return;
                 }
             }
         });
 
         add(label, BorderLayout.CENTER);
     }
-    
+
     public int[] getDepths() {
-    	return depths;
+        return depths;
     }
 }

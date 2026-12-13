@@ -27,6 +27,8 @@ public class WallPanel extends JPanel {
 	private JPopupMenu dialoguePopup;
 	private Timer dialogueTimer;
 	private KeyPanel keyPanel;
+	private CircuitPanel circuitPanel;
+	private SafePanel safePanel;
 	private JPanel[] walls, walls_dark;
 	private int currentwall = 0;
 	private final Runnable onMirrorClick;
@@ -38,6 +40,7 @@ public class WallPanel extends JPanel {
 	private final ImageIcon plant1 = new ImageIcon(getClass().getResource("/assets/objects/planted_plant.png"));
 	private final ImageIcon plant2 = new ImageIcon(getClass().getResource("/assets/objects/planted_plant2.png"));
 	private final ImageIcon switchHandle = new ImageIcon(getClass().getResource("/assets/objects/switch_handle.png"));
+	private final ImageIcon circuit = new ImageIcon(getClass().getResource("/assets/objects/circuit.png"));
 
 	private JPanel createWall(int index, boolean dark) {
 		final int wallIndex = index;
@@ -134,6 +137,18 @@ public class WallPanel extends JPanel {
 							(int) (getWidth() * (InteractionConfig.SWITCH_X_MAX - InteractionConfig.SWITCH_X_MIN)),
 							(int) (getHeight() * (InteractionConfig.SWITCH_Y_MAX - InteractionConfig.SWITCH_Y_MIN)),
 							this);
+				}
+				
+				// 회로 기판 (발견 이후)
+				if (wallIndex == 3 && dark && gameState.isCircuitRevealed()) {
+				    g.drawImage(circuit.getImage(),
+				            (int) (getWidth() * InteractionConfig.CIRCUIT_X_MIN),
+				            (int) (getHeight() * InteractionConfig.CIRCUIT_Y_MIN),
+				            (int) (getWidth() * (InteractionConfig.CIRCUIT_X_MAX
+				                    - InteractionConfig.CIRCUIT_X_MIN)),
+				            (int) (getHeight() * (InteractionConfig.CIRCUIT_Y_MAX
+				                    - InteractionConfig.CIRCUIT_Y_MIN)),
+				            this);
 				}
 			}
 		};
@@ -350,6 +365,38 @@ public class WallPanel extends JPanel {
 
 					return;
 				}
+
+				// 숨겨진 회로 발견
+				if (wallIndex == 3 && dark && !gameState.isCircuitRevealed()
+						&& InteractionConfig.isInside(e, InteractionConfig.getBounds("CIRCUIT_HINT"))) {
+
+					gameState.setCircuitRevealed(true);
+					showDialog("벽에 숨겨진 회로 기판을 발견했다.");
+					label.repaint();
+					return;
+				}
+
+				// 회로 기판 조작
+				if (wallIndex == 3 && dark && gameState.isCircuitRevealed()
+						&& InteractionConfig.isInside(e, InteractionConfig.getBounds("CIRCUIT"))) {
+
+					openCircuitPanel();
+					return;
+				}
+
+				// 금고 상호작용
+				if (wallIndex == 3 && InteractionConfig.isInside(e, InteractionConfig.getBounds("SAFE"))) {
+
+					if (gameState.hasCollected(ItemType.KEY)) {
+						showDialog("금고 안에는 더 이상 아무것도 없다.");
+					} else if (gameState.isCircuitCombined()) {
+						openSafePanel();
+					} else {
+						showDialog("전원이 들어오지 않는 것 같다.");
+					}
+
+					return;
+				}
 			}
 		});
 
@@ -406,6 +453,20 @@ public class WallPanel extends JPanel {
 			}
 		});
 
+		circuitPanel = new CircuitPanel(new Runnable() {
+			@Override
+			public void run() {
+				showWall(currentwall);
+			}
+		}, gameState);
+
+		safePanel = new SafePanel(new Runnable() {
+			@Override
+			public void run() {
+				showWall(currentwall);
+			}
+		}, gameState, interactionManager);
+
 		ventInside.addMouseListener(new MouseAdapter() {
 			@Override
 			public void mouseClicked(MouseEvent e) {
@@ -442,15 +503,35 @@ public class WallPanel extends JPanel {
 
 		add(ventInside, "wall4");
 		add(keyPanel, "key");
+		add(circuitPanel, "circuit");
+		add(safePanel, "safe");
 	}
 
 	// 열쇠 조작 화면 열기
 	public void openKeyPanel() {
 		if (gameState.isInputLocked()) {
-	        return;
-	    }
-		
+			return;
+		}
+
 		cardLayout.show(this, "key");
+	}
+
+	// 회로 퍼즐 화면 열기
+	public void openCircuitPanel() {
+		if (gameState.isInputLocked()) {
+			return;
+		}
+
+		cardLayout.show(this, "circuit");
+	}
+
+	// 금고 조작 화면 열기
+	public void openSafePanel() {
+		if (gameState.isInputLocked()) {
+			return;
+		}
+
+		cardLayout.show(this, "safe");
 	}
 
 	// 벽 보이기

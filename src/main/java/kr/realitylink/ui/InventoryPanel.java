@@ -40,7 +40,7 @@ public class InventoryPanel extends JPanel implements ItemAcquiredListener {
 		setLayout(new BorderLayout());
 		inventoryImage = new ImageIcon(getClass().getResource("/assets/room/inventory.png"));
 		
-		inventory.add(ItemType.KEY);
+		inventory.add(ItemType.SWITCH_HANDLE);
 
 		// 인벤토리
 		label = new JLabel() {

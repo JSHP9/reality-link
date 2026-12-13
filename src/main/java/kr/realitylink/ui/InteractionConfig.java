@@ -113,13 +113,67 @@ public class InteractionConfig {
 	
 	private static final double KEY_GROOVE_Y_MIN = 0.28;
 	private static final double KEY_GROOVE_Y_MAX = 0.63;
-
-	// 열쇠 화면 돌아가기 버튼
-	public static final double KEY_EXIT_X_MIN = 383.0 / 418;
-	public static final double KEY_EXIT_X_MAX = 408.0 / 418;
 	
-	public static final double KEY_EXIT_Y_MIN = 189.0 / 224;
-	public static final double KEY_EXIT_Y_MAX = 215.0 / 224;
+	// 새어나오는 빛 (전기 패널)
+	public static final double CIRCUIT_HINT_X_MIN = 0.44;
+	public static final double CIRCUIT_HINT_X_MAX = 0.52;
+	public static final double CIRCUIT_HINT_Y_MIN = 0.30;
+	public static final double CIRCUIT_HINT_Y_MAX = 0.44;
+	
+	// 전기 패널
+	public static final double CIRCUIT_X_MIN = 0.412;
+	public static final double CIRCUIT_X_MAX = 0.547;
+	public static final double CIRCUIT_Y_MIN = 0.224;
+	public static final double CIRCUIT_Y_MAX = 0.524;
+	
+	// 금고
+	public static final double SAFE_X_MIN = 0.163;
+	public static final double SAFE_X_MAX = 0.401;
+	public static final double SAFE_Y_MIN = 0.662;
+	public static final double SAFE_Y_MAX = 0.991;
+	
+	// 금고 원본 이미지 크기
+	public static final double SAFE_IMAGE_WIDTH = 660.0;
+	public static final double SAFE_IMAGE_HEIGHT = 784.0;
+
+	// 열린 금고 원본 이미지 크기
+	public static final double SAFE_OPENED_WIDTH = 1032.0;
+	public static final double SAFE_OPENED_HEIGHT = 941.0;
+
+	// 금고 디스플레이
+	public static final double SAFE_DISPLAY_X_MIN = 143.0 / SAFE_IMAGE_WIDTH;
+	public static final double SAFE_DISPLAY_X_MAX = 511.0 / SAFE_IMAGE_WIDTH;
+	public static final double SAFE_DISPLAY_Y_MIN = 125.0 / SAFE_IMAGE_HEIGHT;
+	public static final double SAFE_DISPLAY_Y_MAX = 272.0 / SAFE_IMAGE_HEIGHT;
+
+	// 금고 키패드 버튼
+	private static final double[] SAFE_BUTTON_X = {
+	    143.0 / SAFE_IMAGE_WIDTH,
+	    252.0 / SAFE_IMAGE_WIDTH,
+	    361.0 / SAFE_IMAGE_WIDTH
+	};
+
+	private static final double[] SAFE_BUTTON_Y = {
+	    306.0 / SAFE_IMAGE_HEIGHT,
+	    412.0 / SAFE_IMAGE_HEIGHT,
+	    518.0 / SAFE_IMAGE_HEIGHT,
+	    625.0 / SAFE_IMAGE_HEIGHT
+	};
+
+	private static final double SAFE_BUTTON_WIDTH = 104.0 / SAFE_IMAGE_WIDTH;
+	private static final double SAFE_BUTTON_HEIGHT = 102.0 / SAFE_IMAGE_HEIGHT;
+
+	// 금고 내부 열쇠
+	public static final double SAFE_KEY_X_MIN = 0.48;
+	public static final double SAFE_KEY_X_MAX = 0.80;
+	public static final double SAFE_KEY_Y_MIN = 0.55;
+	public static final double SAFE_KEY_Y_MAX = 0.75;
+
+	// 공용 돌아가기 버튼
+	public static final double BACK_X_MIN = 0.92;
+	public static final double BACK_X_MAX = 0.97;
+	public static final double BACK_Y_MIN = 0.875;
+	public static final double BACK_Y_MAX = 0.97;
 	
 	// 범위를 문자열로 반환하는 메서드
 	public static double[] getBounds(String object) {
@@ -157,6 +211,17 @@ public class InteractionConfig {
 	        KEY_GROOVE_X[index] + KEY_GROOVE_WIDTH,
 	        KEY_GROOVE_Y_MIN,
 	        KEY_GROOVE_Y_MAX
+	    };
+	}
+	
+	// index번 금고 키패드 버튼 범위를 반환하는 메서드
+	public static double[] getSafeButtonBounds(int index) {
+
+	    return new double[] {
+	        SAFE_BUTTON_X[index % 3],
+	        SAFE_BUTTON_X[index % 3] + SAFE_BUTTON_WIDTH,
+	        SAFE_BUTTON_Y[index / 3],
+	        SAFE_BUTTON_Y[index / 3] + SAFE_BUTTON_HEIGHT
 	    };
 	}
 }
