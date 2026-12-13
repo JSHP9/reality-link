@@ -1,19 +1,17 @@
-
 package kr.realitylink.ai;
 
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferByte;
-
 import org.opencv.core.Mat;
 import org.opencv.videoio.VideoCapture;
 import org.opencv.videoio.Videoio;
 
-// OpenCV 카메라 영상 관리
-public final class CameraService {
+// 카메라 영상 관리
+public class CameraService {
 
     private Thread cameraThread;
-    private volatile boolean stopRequested; // 카메라 종료 요청
-    private volatile BufferedImage latest; // 최신 카메라 영상
+    private volatile boolean stopRequested;
+    private volatile BufferedImage latest;
 
     public boolean isRunning() {
         return cameraThread != null && cameraThread.isAlive();
@@ -25,31 +23,27 @@ public final class CameraService {
 
     // 카메라 실행
     public void start(int index, int backend, Runnable finished) {
+
         if (isRunning())
             return;
 
         stopRequested = false;
 
         cameraThread = new Thread(() -> {
-            VideoCapture capture = null;
-            Mat mat = null;
+
+            nu.pattern.OpenCV.loadLocally();
+
+            VideoCapture capture = new VideoCapture();
+            Mat mat = new Mat();
 
             try {
-                // OpenCV 라이브러리 불러오기
-                nu.pattern.OpenCV.loadLocally();
-
-                capture = new VideoCapture();
-                mat = new Mat();
-
-                // 카메라 연결
                 if (!capture.open(index, backend))
                     return;
 
-                // 카메라 해상도 설정
                 capture.set(Videoio.CAP_PROP_FRAME_WIDTH, 640);
                 capture.set(Videoio.CAP_PROP_FRAME_HEIGHT, 480);
 
-                // 최신 영상 저장
+                // 카메라 영상 읽기
                 while (!stopRequested) {
                     if (!capture.read(mat) || mat.empty())
                         break;
@@ -58,9 +52,9 @@ public final class CameraService {
                 }
 
             } finally {
-                // 카메라 및 이미지 자원 해제
-                if (mat != null) mat.release();
-                if (capture != null) capture.release();
+                // 카메라 자원 해제
+                mat.release();
+                capture.release();
 
                 latest = null;
                 finished.run();
@@ -77,13 +71,15 @@ public final class CameraService {
     }
 
     // OpenCV 이미지를 Java 이미지로 변환
-    private static BufferedImage toImage(Mat mat) {
+    private BufferedImage toImage(Mat mat) {
+
         BufferedImage image = new BufferedImage(
             mat.cols(), mat.rows(), BufferedImage.TYPE_3BYTE_BGR);
 
-        byte[] data = ((DataBufferByte)
-            image.getRaster().getDataBuffer()).getData();
+        DataBufferByte buffer =
+            (DataBufferByte) image.getRaster().getDataBuffer();
 
+        byte[] data = buffer.getData();
         mat.get(0, 0, data);
 
         return image;
