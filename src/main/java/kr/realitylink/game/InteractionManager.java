@@ -149,12 +149,8 @@ public class InteractionManager {
 	// 문 잠금 해제
 	public boolean openDoor(boolean condition, int[] depths) {
 
-	    if (!useItem(condition && !gameState.isDoorOpened(),
-	            ItemType.KEY, false)) {
-	        return false;
-	    }
-
-	    if (!gameState.isCorrectDoorKey(depths)) {
+	    if (!useItem(condition && !gameState.isDoorOpened() && gameState.isCorrectDoorKey(depths),
+	            ItemType.KEY)) {
 	        return false;
 	    }
 

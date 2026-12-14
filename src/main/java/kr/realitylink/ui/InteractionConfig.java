@@ -1,5 +1,7 @@
 package kr.realitylink.ui;
 
+import java.awt.Component;
+import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
 
 public class InteractionConfig {
@@ -94,6 +96,12 @@ public class InteractionConfig {
 	public static final double LIGHT_SWITCH_Y_MIN = 0.42096774;
 	public static final double LIGHT_SWITCH_Y_MAX = 0.58709677;
 	
+	// 3번 벽 액자
+	public static final double PICTURE_X_MIN = 140.0 / 1200;
+	public static final double PICTURE_X_MAX = 441.0 / 1200;
+	public static final double PICTURE_Y_MIN = 149.0 / 620;
+	public static final double PICTURE_Y_MAX = 342.0 / 620;
+
 	// 문
 	public static final double DOOR_X_MIN = 0.57750000;
 	public static final double DOOR_X_MAX = 0.77916667;
@@ -102,7 +110,7 @@ public class InteractionConfig {
 	public static final double DOOR_Y_MAX = 0.86612903;
 	
 	// 열쇠 홈
-	private static final double KEY_GROOVE_WIDTH = 37.0 / 418;
+	public static final double KEY_GROOVE_WIDTH = 37.0 / 418;
 	
 	private static final double[] KEY_GROOVE_X = {
 		    171.0 / 418,
@@ -117,14 +125,14 @@ public class InteractionConfig {
 	// 새어나오는 빛 (전기 패널)
 	public static final double CIRCUIT_HINT_X_MIN = 0.44250000;
 	public static final double CIRCUIT_HINT_X_MAX = 0.52333333;
-	public static final double CIRCUIT_HINT_Y_MIN = 0.29677419;
-	public static final double CIRCUIT_HINT_Y_MAX = 0.43064516;
+	public static final double CIRCUIT_HINT_Y_MIN = 0.40806452;
+	public static final double CIRCUIT_HINT_Y_MAX = 0.54193548;
 	
 	// 전기 패널
-	public static final double CIRCUIT_X_MIN = 0.40833333;
-	public static final double CIRCUIT_X_MAX = 0.55666667;
-	public static final double CIRCUIT_Y_MIN = 0.22258065;
-	public static final double CIRCUIT_Y_MAX = 0.53387097;
+	public static final double CIRCUIT_X_MIN = 0.43000000;
+	public static final double CIRCUIT_X_MAX = 0.53500000;
+	public static final double CIRCUIT_Y_MIN = 0.36451613;
+	public static final double CIRCUIT_Y_MAX = 0.58387097;
 	
 	// 금고
 	public static final double SAFE_X_MIN = 0.20416667;
@@ -169,6 +177,22 @@ public class InteractionConfig {
 	public static final double SAFE_KEY_Y_MIN = 0.57380952;
 	public static final double SAFE_KEY_Y_MAX = 0.74761905;
 
+	// 인벤토리 배경의 기준 크기와 슬롯 위치
+	public static final int INVENTORY_WIDTH = 100;
+	public static final int INVENTORY_HEIGHT = 560;
+	private static final int FIRST_SLOT_CENTER_Y = 50;
+	private static final double SLOT_GAP = 92.5;
+	public static final int SLOT_SIZE = 50;
+
+	// 아이템 팝업 사용 버튼
+	public static final double ITEM_USE_X_MIN = 0.302;
+	public static final double ITEM_USE_X_MAX = 0.608;
+	public static final double ITEM_USE_Y_MIN = 0.773;
+	public static final double ITEM_USE_Y_MAX = 0.932;
+
+	// 회로판 양쪽 여백의 합
+	private static final int CIRCUIT_MARGIN = 80;
+
 	// 공용 돌아가기 버튼
 	public static final double BACK_X_MIN = 0.92;
 	public static final double BACK_X_MAX = 0.97;
@@ -203,6 +227,23 @@ public class InteractionConfig {
 	            && y <= height * bounds[3];
 	}
 	
+	// 인벤토리 크기에 맞춰 아이템을 표시하고 선택할 범위 계산
+	public static Rectangle getInventorySlotBounds(int index, Component label) {
+		double scaleX = (double) label.getWidth() / INVENTORY_WIDTH;
+		double scaleY = (double) label.getHeight() / INVENTORY_HEIGHT;
+		int size = (int) Math.round(SLOT_SIZE * Math.min(scaleX, scaleY));
+		int x = (label.getWidth() - size) / 2;
+		int y = (int) Math.round((FIRST_SLOT_CENTER_Y + index * SLOT_GAP) * scaleY - size / 2.0);
+		return new Rectangle(x, y, size, size);
+	}
+
+	// 타일이 같은 크기로 나뉘도록 회로판을 화면 중앙에 배치
+	public static Rectangle getCircuitBoardBounds(int width, int height, int gridSize) {
+		int cellSize = Math.max(0, Math.min(width, height) - CIRCUIT_MARGIN) / gridSize;
+		int size = cellSize * gridSize;
+		return new Rectangle((width - size) / 2, (height - size) / 2, size, size);
+	}
+
 	// (index + 1)번 홈 범위를 반환하는 메서드
 	public static double[] getKeyGrooveBounds(int index) {
 

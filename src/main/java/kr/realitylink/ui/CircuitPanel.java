@@ -4,6 +4,7 @@ import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
+import java.awt.Rectangle;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayDeque;
@@ -28,10 +29,9 @@ public class CircuitPanel extends JPanel {
     private final ImageIcon backImage = new ImageIcon(
             getClass().getResource("/assets/objects/back.png"));
 
-    // 타일 한 칸의 크기 및 회로 시작 좌표
+    // 화면에 그린 회로판과 같은 범위에서 클릭 판정
+    private Rectangle board = new Rectangle();
     private int cellSize;
-    private int startX;
-    private int startY;
 
     // 이전 화면으로 돌아가기 위한 Runnable 및 게임 진행 상태
     private final Runnable onBack;
@@ -125,25 +125,19 @@ public class CircuitPanel extends JPanel {
 
         g.drawImage(background.getImage(), 0, 0, width, height, this);
 
-        // 가로, 세로 중 짧은 쪽을 기준으로 타일 크기 계산 (여백 80px)
-        cellSize = (Math.min(width, height) - 80) / 5;
-
-        // 패널 크기가 너무 작은 경우 출력하지 않음
-        if (cellSize <= 0) {
+        board = InteractionConfig.getCircuitBoardBounds(width, height, tileTypes.length);
+        cellSize = board.width / tileTypes.length;
+        if (board.isEmpty()) {
             return;
         }
-
-        // 회로를 화면 중앙에 배치
-        startX = (width - cellSize * 5) / 2;
-        startY = (height - cellSize * 5) / 2;
 
         // 회로 타일 25개 출력
         for (int row = 0; row < tileTypes.length; row++) {
             for (int col = 0; col < tileTypes[row].length; col++) {
 
                 // 행과 열을 기준으로 타일 출력 좌표 계산
-                int x = startX + col * cellSize;
-                int y = startY + row * cellSize;
+                int x = board.x + col * cellSize;
+                int y = board.y + row * cellSize;
 
                 int type = tileTypes[row][col];
                 int rotation = rotations[row][col];
@@ -371,15 +365,13 @@ public class CircuitPanel extends JPanel {
         }
 
         // 회로 영역 클릭 검사
-        if (cellSize <= 0 ||
-                x < startX || x >= startX + cellSize * 5 ||
-                y < startY || y >= startY + cellSize * 5) {
+        if (!board.contains(x, y)) {
             return;
         }
 
         // 클릭한 좌표를 타일의 행과 열로 변환
-        int row = (y - startY) / cellSize;
-        int col = (x - startX) / cellSize;
+        int row = (y - board.y) / cellSize;
+        int col = (x - board.x) / cellSize;
 
         rotateTile(row, col);
     }

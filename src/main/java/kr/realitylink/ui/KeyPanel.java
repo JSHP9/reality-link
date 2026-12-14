@@ -18,19 +18,8 @@ public class KeyPanel extends JPanel {
     // 각 홈의 높이 (1~3단계)
     private final int[] depths = {1, 1, 1, 1};
 
-    // 원본 이미지 크기
-    private static final double IMAGE_WIDTH = 418.0;
+    // 돌출부 시작 높이
     private static final double IMAGE_HEIGHT = 224.0;
-
-    // 돌출부 시작 위치
-    private final double[] grooveX = {
-        171.0 / IMAGE_WIDTH,
-        217.0 / IMAGE_WIDTH,
-        263.0 / IMAGE_WIDTH,
-        310.0 / IMAGE_WIDTH
-    };
-
-    private final double grooveWidth = 37.0 / IMAGE_WIDTH;
     private final double baseY = 99.0 / IMAGE_HEIGHT;
 
     private ImageIcon background;
@@ -66,9 +55,9 @@ public class KeyPanel extends JPanel {
                 // 홈 4개 출력
                 for (int i = 0; i < depths.length; i++) {
 
-                    int x = (int) (width * grooveX[i]);
-
-                    int groovePixelWidth = (int) (width * grooveWidth);
+                    double[] bounds = InteractionConfig.getKeyGrooveBounds(i);
+                    int x = (int) (width * bounds[0]);
+                    int groovePixelWidth = (int) (width * InteractionConfig.KEY_GROOVE_WIDTH);
 
                     // 높이: 11px / 22px / 33px
                     int groovePixelHeight = (int) (height * (depths[i] * 11.0 / IMAGE_HEIGHT));
@@ -99,26 +88,17 @@ public class KeyPanel extends JPanel {
                     return;
                 }
 
-                double x = (double) e.getX() / label.getWidth();
-                double y = (double) e.getY() / label.getHeight();
-
                 // 홈 클릭 판정
-                if (y >= 0.28 && y <= 0.63) {
+                for (int i = 0; i < depths.length; i++) {
+                    if (InteractionConfig.isInside(e, InteractionConfig.getKeyGrooveBounds(i))) {
+                        depths[i]++;
 
-                    for (int i = 0; i < depths.length; i++) {
-
-                        if (x >= grooveX[i] &&
-                                x <= grooveX[i] + grooveWidth) {
-
-                            depths[i]++;
-
-                            if (depths[i] > 3) {
-                                depths[i] = 1;
-                            }
-
-                            label.repaint();
-                            return;
+                        if (depths[i] > 3) {
+                            depths[i] = 1;
                         }
+
+                        label.repaint();
+                        return;
                     }
                 }
 

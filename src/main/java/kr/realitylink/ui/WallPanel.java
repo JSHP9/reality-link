@@ -3,6 +3,8 @@ package kr.realitylink.ui;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
+import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -20,7 +22,6 @@ import javax.swing.Timer;
 import kr.realitylink.common.ItemType;
 import kr.realitylink.game.GameState;
 import kr.realitylink.game.InteractionManager;
-
 import kr.realitylink.mirror.MirrorView;
 
 public class WallPanel extends JPanel {
@@ -28,6 +29,7 @@ public class WallPanel extends JPanel {
 	private InventoryPanel inventoryPanel;
 	private JPopupMenu dialoguePopup;
 	private Timer dialogueTimer;
+	private final Timer dialogueCloseTimer = new Timer(1500, e -> dialoguePopup.setVisible(false));
 	private KeyPanel keyPanel;
 	private CircuitPanel circuitPanel;
 	private SafePanel safePanel;
@@ -50,9 +52,6 @@ public class WallPanel extends JPanel {
 	private final ImageIcon picture = new ImageIcon(getClass().getResource("/assets/room/picture.png"));
 	private final ImageIcon ending = new ImageIcon(getClass().getResource("/assets/room/ending.png"));
 	private final ImageIcon backImage = new ImageIcon(getClass().getResource("/assets/objects/back.png"));
-
-	// 3번 벽 액자 범위
-	private static final double[] PICTURE_BOUNDS = { 140.0 / 1200, 441.0 / 1200, 126.0 / 620, 365.0 / 620 };
 
 	private MirrorView mirrorView;
 
@@ -176,14 +175,11 @@ public class WallPanel extends JPanel {
 
 				// 회로 기판 (발견 이후)
 				if (wallIndex == 3 && dark && gameState.isCircuitRevealed()) {
-				    g.drawImage(circuit.getImage(),
-				            (int) (getWidth() * InteractionConfig.CIRCUIT_X_MIN),
-				            (int) (getHeight() * InteractionConfig.CIRCUIT_Y_MIN),
-				            (int) (getWidth() * (InteractionConfig.CIRCUIT_X_MAX
-				                    - InteractionConfig.CIRCUIT_X_MIN)),
-				            (int) (getHeight() * (InteractionConfig.CIRCUIT_Y_MAX
-				                    - InteractionConfig.CIRCUIT_Y_MIN)),
-				            this);
+					g.drawImage(circuit.getImage(), (int) (getWidth() * InteractionConfig.CIRCUIT_X_MIN),
+							(int) (getHeight() * InteractionConfig.CIRCUIT_Y_MIN),
+							(int) (getWidth() * (InteractionConfig.CIRCUIT_X_MAX - InteractionConfig.CIRCUIT_X_MIN)),
+							(int) (getHeight() * (InteractionConfig.CIRCUIT_Y_MAX - InteractionConfig.CIRCUIT_Y_MIN)),
+							this);
 				}
 			}
 		};
@@ -226,13 +222,12 @@ public class WallPanel extends JPanel {
 				if (wallIndex == 0 && InteractionConfig.isInside(e, InteractionConfig.getBounds("MIRROR"))) {
 					if (gameState.isFirstMirror()) {
 						gameState.setFirstMirror(false);
-						showDialogs(1500, new Runnable() {
+						showDialogs(1000, new Runnable() {
 							@Override
 							public void run() {
 								onMirrorClick.run();
 							}
-						}, "이건… 거울이 맞나?", "전혀 다른 곳이 비치고 있잖아.", "잠깐, 손이 통과했어…?", "그럼 저쪽에 있는 물건도 가져올 수 있는 건가?",
-								"마침 조사 내용을 기록할 메모장이 필요했는데…", "책이나 수첩 같은 게 있으면 한번 가져와 볼까?");
+						}, "잠깐, 거울 속에…", "다른 방이 보여.", "어? 손이 들어가.", "그럼 저쪽 물건도…", "꺼낼 수 있을까?");
 					} else {
 						onMirrorClick.run();
 					}
@@ -242,7 +237,7 @@ public class WallPanel extends JPanel {
 				// 사다리 획득
 				if (interactionManager.getLadder(wallIndex == 0
 						&& InteractionConfig.isInside(e, InteractionConfig.getBounds("LADDER_PICKUP")))) {
-					showDialog("사다리를 획득했다. 이거면 높은데에도 손이 닿겠어.");
+					showDialog("사다리네. 챙겨 두자.");
 					label.repaint();
 					return;
 				}
@@ -250,7 +245,7 @@ public class WallPanel extends JPanel {
 				// 사다리 설치
 				if (interactionManager.placeLadder(wallIndex == 3
 						&& InteractionConfig.isInside(e, InteractionConfig.getBounds("LADDER_PLACED")))) {
-					showDialog("사다리를 설치했다. 이젠 환풍구에도 손이 닿겠지.");
+					showDialog("됐다. 이제 환풍구에 손이 닿네.");
 					label.repaint();
 					return;
 				}
@@ -261,7 +256,7 @@ public class WallPanel extends JPanel {
 								|| InteractionConfig.isInside(e, InteractionConfig.getBounds("TIE_LOW")));
 
 				if (interactionManager.cutTie(tieClicked)) {
-					showDialog("가위로 환풍구를 막고있던 케이블타이를 제거했다.");
+					showDialog("끊었다. 이제 열리려나?");
 					label.repaint();
 					return;
 				}
@@ -273,21 +268,20 @@ public class WallPanel extends JPanel {
 				if (ventClicked) {
 
 					if (!gameState.isLadderPlaced()) {
-						showDialog("너무 높아서 손이 닿지 않는다.");
+						showDialog("너무 높아. 뭘 딛고 올라서야겠어.");
 
 					} else if (!gameState.isTieCut()) {
-						showDialog("케이블타이가 방해된다. 가위가 있었다면...");
+						showDialog("케이블 타이네. 가위로 자르면…");
 
 					} else if (interactionManager.openVent(true)) {
-						showDialog("열었다!");
+						showDialog("생각보다 쉽게 열리네.");
 
 					} else if (!gameState.isVentLightened()) {
 
 						if (interactionManager.lightVent(true)) {
-							showDialogs(1500, "휴대폰으로 안쪽을 비추었다.", "뭔가 달아나는 소리가 들리는 듯 하다.", "날 공격하던 그 녀석들인가?");
+							showDialogs(1000, "휴대폰으로 비춰 보자.", "잠깐, 저 소리…", "빛을 피해 달아나나 봐.");
 						} else {
-							showDialogs(1500, "안쪽은 너무 어두워 보지는 못했지만 무엇인가에 공격당해 황급히 물러났다.",
-									"휴대폰이라도 있으면 안쪽을 비출 수 있을 것 같은데...");
+							showDialogs(1000, "윽! 뭐가 달려들었어!", "휴대폰으로 비춰 봐야겠어.");
 						}
 
 					} else if (interactionManager.canEnterVent(true)) {
@@ -305,10 +299,10 @@ public class WallPanel extends JPanel {
 				if (potClicked && !gameState.isPlantPlanted()) {
 
 					if (interactionManager.plantSeedling(true)) {
-						showDialog("화분에 식물을 심었다.");
+						showDialog("여기가 환풍구보단 낫겠지.");
 						label.repaint();
 					} else {
-						showDialog("뭔가 심을 수 있을 것 같다.");
+						showDialog("흙만 남았네. 뭘 좀 심어 볼까?");
 					}
 					return;
 				}
@@ -320,10 +314,10 @@ public class WallPanel extends JPanel {
 				if (plantedClicked && gameState.isPlantPlanted() && !gameState.isPlantWatered()) {
 
 					if (interactionManager.waterPlant(true)) {
-						showDialogs(1500, "식물에 물을 주었다.", "반짝이던 무언가를 뱉어냈다.");
+						showDialogs(1000, "자, 물 좀 마셔.", "어? 뭘 뱉었어.");
 						label.repaint();
 					} else {
-						showDialog("입에 뭔가 있는거 같은데, 컵으로 물이라도 줘볼까?");
+						showDialog("뭘 물고 있네. 컵에 물 좀 떠다 줄까?");
 					}
 					return;
 				}
@@ -332,9 +326,9 @@ public class WallPanel extends JPanel {
 				if (wallIndex == 1 && InteractionConfig.isInside(e, InteractionConfig.getBounds("SINK"))) {
 
 					if (interactionManager.fillCup(true)) {
-						showDialog("컵에 물을 받았다.");
+						showDialog("이 정도면 충분하겠지.");
 					} else {
-						showDialog("세수라도 좀 할까...");
+						showDialog("물은 나오네. 뭘로 받아 가지?");
 					}
 					return;
 				}
@@ -342,7 +336,7 @@ public class WallPanel extends JPanel {
 				// 스위치 손잡이 획득
 				if (interactionManager.getSwitchHandle(
 						wallIndex == 0 && InteractionConfig.isInside(e, InteractionConfig.getBounds("SWITCH")))) {
-					showDialog("스위치 손잡이를 획득했다.");
+					showDialog("스위치 손잡이? 이걸 왜 물고 있었지?");
 					label.repaint();
 					return;
 				}
@@ -353,10 +347,10 @@ public class WallPanel extends JPanel {
 					if (!gameState.isLeverPlaced()) {
 
 						if (interactionManager.placeLever(true)) {
-							showDialog("스위치 손잡이를 스위치에 부착했다.");
+							showDialog("딱 맞네. 이제 불을 끌 수 있겠어.");
 							label.repaint();
 						} else {
-							showDialog("손잡이가 없네...? 씁...");
+							showDialog("손잡이가 빠졌어. 어디 떨어졌나?");
 						}
 
 						return;
@@ -364,20 +358,13 @@ public class WallPanel extends JPanel {
 
 					// 손잡이가 설치된 경우: 조명 전환
 					gameState.setLightsOff(!gameState.isLightsOff());
-
 					showWall(currentwall);
-
-					if (gameState.isLightsOff()) {
-						showDialog("불이 꺼졌다.");
-					} else {
-						showDialog("불이 켜졌다.");
-					}
 
 					return;
 				}
 
 				// 액자 확대
-				if (wallIndex == 2 && InteractionConfig.isInside(e, PICTURE_BOUNDS)) {
+				if (wallIndex == 2 && InteractionConfig.isInside(e, InteractionConfig.getBounds("PICTURE"))) {
 					if (dialoguePopup != null) {
 						dialoguePopup.setVisible(false);
 					}
@@ -394,16 +381,16 @@ public class WallPanel extends JPanel {
 					} else if (inventoryPanel.getSelectedItem() != ItemType.KEY) {
 						if (gameState.isFirstDoor()) {
 							gameState.setFirstDoor(false);
-							showDialogs(1500, "흠집까지 똑같아…", "설마 정말로 이 문으로 들어왔던 건가?");
+							showDialogs(1000, "비스듬한 흠집 세 줄…", "방금 이 문으로 들어왔잖아.");
 							return;
 						}
-						showDialog("문이 잠겨 있다. 열쇠가 필요할 것 같다.");
+						showDialog("잠겼네. 열쇠가 필요해.");
 
 					} else if (interactionManager.openDoor(true, keyPanel.getDepths())) {
-						showDialog("철컥. 문이 열렸다. 문을 눌러 들어가자.");
+						showDialogs(1000, "…돌아간다.", "이제 나갈 수 있겠지?");
 						return;
 					} else {
-						showDialog("열쇠가 맞지 않는다. 홈의 모양이 다른 것 같다.");
+						showDialog("안 맞아. 열쇠 홈의 높이를 바꿔 볼까?");
 						return;
 					}
 
@@ -415,7 +402,7 @@ public class WallPanel extends JPanel {
 						&& InteractionConfig.isInside(e, InteractionConfig.getBounds("CIRCUIT_HINT"))) {
 
 					gameState.setCircuitRevealed(true);
-					showDialog("벽에 숨겨진 회로 기판을 발견했다.");
+					showDialog("벽지 뒤에 회로 기판이 있었네.");
 					label.repaint();
 					return;
 				}
@@ -432,11 +419,11 @@ public class WallPanel extends JPanel {
 				if (wallIndex == 3 && InteractionConfig.isInside(e, InteractionConfig.getBounds("SAFE"))) {
 
 					if (gameState.hasCollected(ItemType.KEY)) {
-						showDialog("금고 안에는 더 이상 아무것도 없다.");
+						showDialog("더 꺼낼 건 없네.");
 					} else if (gameState.isCircuitCombined()) {
 						openSafePanel();
 					} else {
-						showDialog("전원이 들어오지 않는 것 같다.");
+						showDialog("먹통이야. 전기가 안 들어오나?");
 					}
 
 					return;
@@ -453,8 +440,7 @@ public class WallPanel extends JPanel {
 		int width = label.getWidth();
 		int height = label.getHeight();
 
-		g.drawImage(backImage.getImage(),
-				(int) (width * InteractionConfig.BACK_X_MIN),
+		g.drawImage(backImage.getImage(), (int) (width * InteractionConfig.BACK_X_MIN),
 				(int) (height * InteractionConfig.BACK_Y_MIN),
 				(int) (width * (InteractionConfig.BACK_X_MAX - InteractionConfig.BACK_X_MIN)),
 				(int) (height * (InteractionConfig.BACK_Y_MAX - InteractionConfig.BACK_Y_MIN)), label);
@@ -471,11 +457,34 @@ public class WallPanel extends JPanel {
 	};
 
 	// 문 너머의 다음 방
+	private int endingAlpha = 0;
 	private final JLabel endingLabel = new JLabel() {
 		@Override
 		protected void paintComponent(Graphics g) {
 			super.paintComponent(g);
 			g.drawImage(ending.getImage(), 0, 0, getWidth(), getHeight(), this);
+
+			if (endingAlpha == 0)
+				return;
+
+			// 다음 방이 비치도록 화면을 어둡게 하고 중앙에 엔딩 문구 표시
+			g.setColor(new Color(15, 10, 16, endingAlpha * 2 / 3));
+			g.fillRect(0, 0, getWidth(), getHeight());
+
+			String text = "End...?";
+			int size = Math.min(getWidth() / 8, getHeight() / 7);
+			g.setFont(new Font(Font.SERIF, Font.PLAIN, size));
+			FontMetrics metrics = g.getFontMetrics();
+			int x = (getWidth() - metrics.stringWidth(text)) / 2;
+			int y = (getHeight() + metrics.getAscent() - metrics.getDescent()) / 2;
+			g.setColor(new Color(234, 217, 185, endingAlpha));
+			g.drawString(text, x, y);
+
+			// 엔딩 문구 아래에 종료 방법 표시
+			String hint = "ESC를 눌러서 종료";
+			g.setFont(getFont().deriveFont(Font.PLAIN, Math.max(14f, size / 5f)));
+			int hintX = (getWidth() - g.getFontMetrics().stringWidth(hint)) / 2;
+			g.drawString(hint, hintX, y + size * 3 / 5);
 		}
 	};
 
@@ -503,6 +512,7 @@ public class WallPanel extends JPanel {
 
 	public WallPanel(Runnable onMirrorClick, InventoryPanel inventoryPanel, GameState gameState,
 			InteractionManager interactionManager) {
+		dialogueCloseTimer.setRepeats(false);
 		this.onMirrorClick = onMirrorClick;
 		this.inventoryPanel = inventoryPanel;
 		this.gameState = gameState;
@@ -584,7 +594,7 @@ public class WallPanel extends JPanel {
 				// 환풍구 내부 식물 획득
 				if (interactionManager.getPlant(InteractionConfig.isInside(e, InteractionConfig.getBounds("PLANT")))) {
 
-					showDialog("식물을 뜯어냈다.");
+					showDialog("이런 데서 어떻게 자랐지?");
 					ventInside.repaint();
 					return;
 				}
@@ -607,6 +617,36 @@ public class WallPanel extends JPanel {
 		gameState.setInputLocked(true);
 		inventoryPanel.setVisible(false);
 		cardLayout.show(this, "ending");
+
+		// 인벤토리가 사라지고 다음 방이 화면을 채운 뒤 대사 출력
+		SwingUtilities.invokeLater(() -> showDialogs(1000, this::showLastLine, "…방이 또 있어?", "저 문에도 흠집이 세 줄…",
+				"그 사람도 여기까지 왔을까?", "저 의자에 앉으면…", "거울이 정면에 보이겠네.", "그런데 왜 천을 덮어 놨지?", "똑. 똑. 똑.", "…누구세요?", "똑. 똑. 똑.",
+				"편지에 적힌 그 소리…", "잠깐, 문 쪽이 아니야."));
+	}
+
+	// 잠시 방을 바라본 뒤 마지막 독백 출력
+	private void showLastLine() {
+		// 연속 대사가 끝나도 엔딩에서는 조작할 수 없도록 유지
+		gameState.setInputLocked(true);
+		Timer pause = new Timer(1000, e -> {
+			showDialog("…거울 안쪽에서 들려.");
+			showEndingText();
+		});
+		pause.setRepeats(false);
+		pause.start();
+	}
+
+	// 마지막 독백이 사라지고 1초 뒤부터 엔딩 문구를 서서히 표시
+	private void showEndingText() {
+		Timer fade = new Timer(40, null);
+		fade.setInitialDelay(dialogueCloseTimer.getInitialDelay() + 1000);
+		fade.addActionListener(e -> {
+			endingAlpha = Math.min(255, endingAlpha + 8);
+			endingLabel.repaint();
+			if (endingAlpha == 255)
+				fade.stop();
+		});
+		fade.start();
 	}
 
 	// 거울 화면 열기
@@ -675,15 +715,14 @@ public class WallPanel extends JPanel {
 			SwingUtilities.invokeLater(new Runnable() {
 				@Override
 				public void run() {
-					showDialogs(1500, "실종자의 마지막 행적이 확인된 곳이 여기인가…", "뭐라도 발견할 수 있으면 좋겠는데.", "......?",
-							"이 문 뭔가 익숙한데? 왜지?");
+					showDialogs(1000, "편지에 적힌 그 방이네.", "뭐라도 남아 있을 텐데…", "잠깐.", "저 문이 왜 내 앞에 있지?");
 				}
 			});
 		}
 
 		if (!gameState.isIntro2Shown() && index == 0) {
 			gameState.setIntro2Shown(true);
-			showDialogs(1500, "잠깐만.", "내가 들어온 문은 어디 가고 웬 거울이 여기…?", "분명 이쪽으로 들어왔는데...");
+			showDialogs(1000, "문이 없어.", "왜 거울이 있지?", "분명 여기로 들어왔는데…");
 		}
 	}
 
@@ -701,8 +740,14 @@ public class WallPanel extends JPanel {
 		}
 	}
 
-	// 대사 출력
+	// 단일 대사는 마지막으로 표시한 시점부터 1.5초 뒤에 닫기
 	public void showDialog(String message) {
+		showDialoguePopup(message);
+		dialogueCloseTimer.restart();
+	}
+
+	// 단일 대사와 연속 대사에서 공통으로 사용하는 대사창
+	private void showDialoguePopup(String message) {
 
 		if (dialoguePopup != null) {
 			dialoguePopup.setVisible(false);
@@ -710,16 +755,16 @@ public class WallPanel extends JPanel {
 
 		dialoguePopup = new JPopupMenu();
 		dialoguePopup.setOpaque(false);
-		dialoguePopup.setBorder(null);
+		dialoguePopup.setBorder(BorderFactory.createEmptyBorder());
 		dialoguePopup.setBackground(new Color(0, 0, 0, 0));
 		dialoguePopup.setLightWeightPopupEnabled(true);
 		dialoguePopup.setBorderPainted(false);
 
 		JLabel text = new JLabel(message);
+		text.setFont(text.getFont().deriveFont(text.getFont().getSize2D() + 12f));
 		text.setOpaque(true);
-		text.setBackground(Color.BLACK);
-		text.setForeground(Color.WHITE);
-
+		text.setBackground(new Color(49, 36, 34));
+		text.setForeground(new Color(250, 235, 206));
 		text.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
 
 		dialoguePopup.add(text);
@@ -749,8 +794,10 @@ public class WallPanel extends JPanel {
 
 		gameState.setInputLocked(true);
 
+		// 단일 대사의 타이머가 연속 대사를 닫지 않도록 중지
+		dialogueCloseTimer.stop();
 		final int[] index = { 0 };
-		showDialog(messages[index[0]++]);
+		showDialoguePopup(messages[index[0]++]);
 
 		dialogueTimer = new Timer(delay, null);
 
@@ -759,7 +806,7 @@ public class WallPanel extends JPanel {
 			public void actionPerformed(ActionEvent e) {
 
 				if (index[0] < messages.length) {
-					showDialog(messages[index[0]++]);
+					showDialoguePopup(messages[index[0]++]);
 				} else {
 					dialogueTimer.stop();
 
