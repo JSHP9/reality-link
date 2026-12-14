@@ -3,6 +3,7 @@ package kr.realitylink.ui;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.Graphics;
+import java.awt.Rectangle;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
@@ -30,17 +31,21 @@ public class InventoryPanel extends JPanel implements ItemAcquiredListener {
 	private Timer closeTimer;
 	private Runnable onKeyUse;
 
-	private static final int SLOT_X = 25;
-	private static final int SLOT_START_Y = 25;
+	// 인벤토리 배경의 기준 크기와 슬롯 위치
+	private static final int INVENTORY_WIDTH = 100;
+	private static final int INVENTORY_HEIGHT = 560;
+	private static final int FIRST_SLOT_CENTER_Y = 50;
+	private static final double SLOT_GAP = 92.5;
 	private static final int SLOT_SIZE = 50;
 	private static final int MAX_SLOTS = 6;
 
 	public InventoryPanel() {
-		setPreferredSize(new Dimension(100, 0));
 		setLayout(new BorderLayout());
 		inventoryImage = new ImageIcon(getClass().getResource("/assets/room/inventory.png"));
 		
-		inventory.add(ItemType.SWITCH_HANDLE);
+		inventory.add(ItemType.CUP);
+		inventory.add(ItemType.SCISSORS);
+		inventory.add(ItemType.PHONE);
 
 		// 인벤토리
 		label = new JLabel() {
@@ -56,10 +61,10 @@ public class InventoryPanel extends JPanel implements ItemAcquiredListener {
 					ItemType item = inventory.get(i);
 					if (item != null) {
 						ImageIcon itemImage = item.image();
-						g.drawImage(itemImage.getImage(), SLOT_X, (int) (SLOT_START_Y + i * 1.85 * SLOT_SIZE), 50, 50,
-								this);
+						Rectangle slot = getSlotBounds(i);
+						g.drawImage(itemImage.getImage(), slot.x, slot.y, slot.width, slot.height, this);
 						if (i == selectedSlotIndex) {
-							g.drawRect(SLOT_X, (int) (SLOT_START_Y + i * 1.85 * SLOT_SIZE), SLOT_SIZE, SLOT_SIZE);
+							g.drawRect(slot.x, slot.y, slot.width - 1, slot.height - 1);
 						}
 					}
 				}
@@ -88,9 +93,6 @@ public class InventoryPanel extends JPanel implements ItemAcquiredListener {
 			// 인벤토리 클릭 상호작용 배치
 			@Override
 			public void mouseClicked(MouseEvent e) {
-				int x = e.getX();
-				int y = e.getY();
-
 				// 우클릭시 선택 해제
 				if (SwingUtilities.isRightMouseButton(e)) {
 					System.out.println("선택해제됨.");
@@ -102,9 +104,8 @@ public class InventoryPanel extends JPanel implements ItemAcquiredListener {
 				// 아이템 좌클릭시 해당 아이템 선택
 				if (SwingUtilities.isLeftMouseButton(e)) {
 					for (int i = 0; i < inventory.size(); ++i) {
-						int slot = (int) (SLOT_START_Y + i * 1.85 * SLOT_SIZE);
-						if (x >= SLOT_X && x <= SLOT_X + SLOT_SIZE && y >= slot && y < slot + SLOT_SIZE
-								&& inventory.get(i) != null) {
+						Rectangle slot = getSlotBounds(i);
+						if (slot.contains(e.getPoint()) && inventory.get(i) != null) {
 							selectedSlotIndex = i;
 							System.out.println(inventory.get(i) + " 선택됨.");
 							label.repaint();
@@ -118,12 +119,9 @@ public class InventoryPanel extends JPanel implements ItemAcquiredListener {
 			// 인벤토리에 마우스 호버 상호작용 배치
 			@Override
 			public void mouseMoved(MouseEvent e) {
-				int x = e.getX();
-				int y = e.getY();
-
 				for (int i = 0; i < inventory.size(); ++i) {
-					int slot = (int) (SLOT_START_Y + i * 1.85 * SLOT_SIZE);
-					if (x >= SLOT_X && x <= SLOT_X + SLOT_SIZE && y >= slot && y < slot + SLOT_SIZE
+					Rectangle slot = getSlotBounds(i);
+					if (slot.contains(e.getPoint())
 							&& inventory.get(i) != null && inventory.get(i).hasPopup()) {
 						closeTimer.stop();
 						mouseOnPopup = false;
@@ -137,12 +135,10 @@ public class InventoryPanel extends JPanel implements ItemAcquiredListener {
 
 							popup = createItemPopup(inventory.get(i));
 
-							int popupHeight = popup.getPreferredSize().height;
-							int labelHeight = label.getHeight();
-
-							int popupY = Math.max(0, Math.min(slot - 40, labelHeight - popupHeight));
-
-							popup.show(label, SLOT_SIZE - 430, popupY);
+							// 선택한 슬롯 왼쪽에 팝업 표시
+							Dimension popupSize = popup.getPreferredSize();
+							int popupY = Math.max(0, Math.min(slot.y - 40, label.getHeight() - popupSize.height));
+							popup.show(label, slot.x - popupSize.width, popupY);
 						}
 						return;
 					}
@@ -164,6 +160,25 @@ public class InventoryPanel extends JPanel implements ItemAcquiredListener {
 
 		label.addMouseListener(MouseHandler);
 		label.addMouseMotionListener(MouseHandler);
+	}
+
+	// 창 높이에 맞춰 인벤토리 배경의 가로세로 비율 유지
+	@Override
+	public Dimension getPreferredSize() {
+		int height = getParent() == null ? 0 : getParent().getHeight();
+		int width = height > 0 ? (int) Math.round((double) height * INVENTORY_WIDTH / INVENTORY_HEIGHT)
+				: INVENTORY_WIDTH;
+		return new Dimension(width, 0);
+	}
+
+	// 아이템 표시와 마우스 판정에 같은 슬롯 좌표 사용
+	private Rectangle getSlotBounds(int index) {
+		double scaleX = (double) label.getWidth() / INVENTORY_WIDTH;
+		double scaleY = (double) label.getHeight() / INVENTORY_HEIGHT;
+		int size = (int) Math.round(SLOT_SIZE * Math.min(scaleX, scaleY));
+		int x = (label.getWidth() - size) / 2;
+		int y = (int) Math.round((FIRST_SLOT_CENTER_Y + index * SLOT_GAP) * scaleY - size / 2.0);
+		return new Rectangle(x, y, size, size);
 	}
 
 	private JPopupMenu createItemPopup(ItemType item) {

@@ -43,6 +43,7 @@ public class WallPanel extends JPanel {
 	private final ImageIcon switchOn = new ImageIcon(getClass().getResource("/assets/objects/switch_on.png"));
 	private final ImageIcon switchOff = new ImageIcon(getClass().getResource("/assets/objects/switch_off.png"));
 	private final ImageIcon circuit = new ImageIcon(getClass().getResource("/assets/objects/circuit.png"));
+	private final ImageIcon safePower = new ImageIcon(getClass().getResource("/assets/objects/safe_power.png"));
 
 	private final ImageIcon picture = new ImageIcon(getClass().getResource("/assets/room/picture.png"));
 	private final ImageIcon ending = new ImageIcon(getClass().getResource("/assets/room/ending.png"));
@@ -157,6 +158,16 @@ public class WallPanel extends JPanel {
 					int height = (int) Math.round(getHeight() * InteractionConfig.LIGHT_SWITCH_Y_MAX) - y;
 
 					g.drawImage(lever.getImage(), x, y, width, height, this);
+				}
+
+				// 회로를 연결하면 방 조명과 관계없이 금고에 불이 들어옴
+				if (wallIndex == 3 && gameState.isCircuitCombined()) {
+					int x = (int) Math.round(getWidth() * InteractionConfig.SAFE_X_MIN);
+					int y = (int) Math.round(getHeight() * InteractionConfig.SAFE_Y_MIN);
+					int width = (int) Math.round(getWidth() * InteractionConfig.SAFE_X_MAX) - x;
+					int height = (int) Math.round(getHeight() * InteractionConfig.SAFE_Y_MAX) - y;
+
+					g.drawImage(safePower.getImage(), x, y, width, height, this);
 				}
 
 				// 회로 기판 (발견 이후)
