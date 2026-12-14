@@ -11,95 +11,95 @@ public class InteractionConfig {
 	public static final double VENT_EXIT_Y_MIN = 0.88;
 
 	// 거울
-	public static final double MIRROR_X_MIN = 0.37;
-	public static final double MIRROR_X_MAX = 0.56;
+	public static final double MIRROR_X_MIN = 0.33083333;
+	public static final double MIRROR_X_MAX = 0.56333333;
 
-	public static final double MIRROR_Y_MIN = 0.16;
-	public static final double MIRROR_Y_MAX = 0.66;
+	public static final double MIRROR_Y_MIN = 0.09516129;
+	public static final double MIRROR_Y_MAX = 0.88387097;
 
 	// 사다리(획득 시)
-	public static final double LADDER_PICKUP_X_MIN = 0.66;
-	public static final double LADDER_PICKUP_X_MAX = 0.87;
+	public static final double LADDER_PICKUP_X_MIN = 0.72333333;
+	public static final double LADDER_PICKUP_X_MAX = 0.84000000;
 
-	public static final double LADDER_PICKUP_Y_MIN = 0.39;
-	public static final double LADDER_PICKUP_Y_MAX = 1.00;
+	public static final double LADDER_PICKUP_Y_MIN = 0.39032258;
+	public static final double LADDER_PICKUP_Y_MAX = 0.90806452;
 
 	// 사다리(설치 시)
-	public static final double LADDER_PLACED_X_MIN = 0.64;
-	public static final double LADDER_PLACED_X_MAX = 0.85;
+	public static final double LADDER_PLACED_X_MIN = 0.72333333;
+	public static final double LADDER_PLACED_X_MAX = 0.84000000;
 
-	public static final double LADDER_PLACED_Y_MIN = 0.39;
-	public static final double LADDER_PLACED_Y_MAX = 1.00;
+	public static final double LADDER_PLACED_Y_MIN = 0.40967742;
+	public static final double LADDER_PLACED_Y_MAX = 0.92741935;
 
 	// 환풍구
-	public static final double VENT_X_MIN = 0.66;
-	public static final double VENT_X_MAX = 0.87;
+	public static final double VENT_X_MIN = 0.67666667;
+	public static final double VENT_X_MAX = 0.88666667;
 
-	public static final double VENT_Y_MIN = 0.08;
-	public static final double VENT_Y_MAX = 0.42;
+	public static final double VENT_Y_MIN = 0.11290323;
+	public static final double VENT_Y_MAX = 0.40322581;
 
 	// 위쪽 케이블 타이
-	public static final double TIE_UP_X_MIN = 0.64;
-	public static final double TIE_UP_X_MAX = 0.88;
+	public static final double TIE_UP_X_MIN = 0.66416667;
+	public static final double TIE_UP_X_MAX = 0.89916667;
 
-	public static final double TIE_UP_Y_MIN = 0.11;
-	public static final double TIE_UP_Y_MAX = 0.18;
+	public static final double TIE_UP_Y_MIN = 0.15645161;
+	public static final double TIE_UP_Y_MAX = 0.19193548;
 
 	// 아래쪽 케이블 타이
-	public static final double TIE_LOW_X_MIN = 0.64;
-	public static final double TIE_LOW_X_MAX = 0.88;
+	public static final double TIE_LOW_X_MIN = 0.66416667;
+	public static final double TIE_LOW_X_MAX = 0.89916667;
 
-	public static final double TIE_LOW_Y_MIN = 0.29;
-	public static final double TIE_LOW_Y_MAX = 0.36;
+	public static final double TIE_LOW_Y_MIN = 0.32096774;
+	public static final double TIE_LOW_Y_MAX = 0.35645161;
 
 	// 환풍구 - 식물
-	public static final double PLANT_X_MIN = 0.10;
-	public static final double PLANT_X_MAX = 0.51;
+	public static final double PLANT_X_MIN = 0.10833333;
+	public static final double PLANT_X_MAX = 0.42500000;
 
-	public static final double PLANT_Y_MIN = 0.02;
-	public static final double PLANT_Y_MAX = 0.56;
+	public static final double PLANT_Y_MIN = 0.14032258;
+	public static final double PLANT_Y_MAX = 0.79354839;
 
 	// 화분
-	public static final double POT_X_MIN = 0.125;
-	public static final double POT_X_MAX = 0.255;
+	public static final double POT_X_MIN = 0.14250000;
+	public static final double POT_X_MAX = 0.25916667;
 	
-	public static final double POT_Y_MIN = 0.49;
-	public static final double POT_Y_MAX = 0.65;
+	public static final double POT_Y_MIN = 0.43064516;
+	public static final double POT_Y_MAX = 0.58870968;
 
 	// 화분 - 식물
-	public static final double PLANTED_X_MIN = 0.14;
-	public static final double PLANTED_X_MAX = 0.25;
+	public static final double PLANTED_X_MIN = 0.11750000;
+	public static final double PLANTED_X_MAX = 0.28416667;
 	
-	public static final double PLANTED_Y_MIN = 0.22;
-	public static final double PLANTED_Y_MAX = 0.53;
+	public static final double PLANTED_Y_MIN = 0.14838710;
+	public static final double PLANTED_Y_MAX = 0.45806452;
 	
 	//세면대
-	public static final double SINK_X_MIN = 0.59;
-	public static final double SINK_X_MAX = 0.83;
+	public static final double SINK_X_MIN = 0.61083333;
+	public static final double SINK_X_MAX = 0.83916667;
 	
-	public static final double SINK_Y_MIN = 0.66;
-	public static final double SINK_Y_MAX = 0.99;
+	public static final double SINK_Y_MIN = 0.47419355;
+	public static final double SINK_Y_MAX = 0.89516129;
 	
 	// 식물이 뱉은 스위치 손잡이
-	public static final double SWITCH_X_MIN = 0.32;
-	public static final double SWITCH_X_MAX = 0.40;
+	public static final double SWITCH_X_MIN = 0.31250000;
+	public static final double SWITCH_X_MAX = 0.39916667;
 	
-	public static final double SWITCH_Y_MIN = 0.82;
-	public static final double SWITCH_Y_MAX = 0.92;
+	public static final double SWITCH_Y_MIN = 0.87258065;
+	public static final double SWITCH_Y_MAX = 0.97258065;
 	
 	// 스위치
-	public static final double LIGHT_SWITCH_X_MIN = 0.435;
-	public static final double LIGHT_SWITCH_X_MAX = 0.512;
+	public static final double LIGHT_SWITCH_X_MIN = 0.43333333;
+	public static final double LIGHT_SWITCH_X_MAX = 0.48333333;
 	
-	public static final double LIGHT_SWITCH_Y_MIN = 0.429;
-	public static final double LIGHT_SWITCH_Y_MAX = 0.721;
+	public static final double LIGHT_SWITCH_Y_MIN = 0.42096774;
+	public static final double LIGHT_SWITCH_Y_MAX = 0.58709677;
 	
 	// 문
-	public static final double DOOR_X_MIN = 0.548;
-	public static final double DOOR_X_MAX = 0.827;
+	public static final double DOOR_X_MIN = 0.57750000;
+	public static final double DOOR_X_MAX = 0.77916667;
 
-	public static final double DOOR_Y_MIN = 0.243;
-	public static final double DOOR_Y_MAX = 0.991;
+	public static final double DOOR_Y_MIN = 0.10322581;
+	public static final double DOOR_Y_MAX = 0.86612903;
 	
 	// 열쇠 홈
 	private static final double KEY_GROOVE_WIDTH = 37.0 / 418;
@@ -115,59 +115,59 @@ public class InteractionConfig {
 	private static final double KEY_GROOVE_Y_MAX = 0.63;
 	
 	// 새어나오는 빛 (전기 패널)
-	public static final double CIRCUIT_HINT_X_MIN = 0.44;
-	public static final double CIRCUIT_HINT_X_MAX = 0.52;
-	public static final double CIRCUIT_HINT_Y_MIN = 0.30;
-	public static final double CIRCUIT_HINT_Y_MAX = 0.44;
+	public static final double CIRCUIT_HINT_X_MIN = 0.44250000;
+	public static final double CIRCUIT_HINT_X_MAX = 0.52333333;
+	public static final double CIRCUIT_HINT_Y_MIN = 0.29677419;
+	public static final double CIRCUIT_HINT_Y_MAX = 0.43064516;
 	
 	// 전기 패널
-	public static final double CIRCUIT_X_MIN = 0.412;
-	public static final double CIRCUIT_X_MAX = 0.547;
-	public static final double CIRCUIT_Y_MIN = 0.224;
-	public static final double CIRCUIT_Y_MAX = 0.524;
+	public static final double CIRCUIT_X_MIN = 0.40833333;
+	public static final double CIRCUIT_X_MAX = 0.55666667;
+	public static final double CIRCUIT_Y_MIN = 0.22258065;
+	public static final double CIRCUIT_Y_MAX = 0.53387097;
 	
 	// 금고
-	public static final double SAFE_X_MIN = 0.163;
-	public static final double SAFE_X_MAX = 0.401;
-	public static final double SAFE_Y_MIN = 0.662;
-	public static final double SAFE_Y_MAX = 0.991;
+	public static final double SAFE_X_MIN = 0.20416667;
+	public static final double SAFE_X_MAX = 0.34000000;
+	public static final double SAFE_Y_MIN = 0.57258065;
+	public static final double SAFE_Y_MAX = 0.88225806;
 	
 	// 금고 원본 이미지 크기
-	public static final double SAFE_IMAGE_WIDTH = 660.0;
-	public static final double SAFE_IMAGE_HEIGHT = 784.0;
+	public static final double SAFE_IMAGE_WIDTH = 1040.0;
+	public static final double SAFE_IMAGE_HEIGHT = 840.0;
 
 	// 열린 금고 원본 이미지 크기
-	public static final double SAFE_OPENED_WIDTH = 1032.0;
-	public static final double SAFE_OPENED_HEIGHT = 941.0;
+	public static final double SAFE_OPENED_WIDTH = 1040.0;
+	public static final double SAFE_OPENED_HEIGHT = 840.0;
 
 	// 금고 디스플레이
-	public static final double SAFE_DISPLAY_X_MIN = 143.0 / SAFE_IMAGE_WIDTH;
-	public static final double SAFE_DISPLAY_X_MAX = 511.0 / SAFE_IMAGE_WIDTH;
-	public static final double SAFE_DISPLAY_Y_MIN = 125.0 / SAFE_IMAGE_HEIGHT;
-	public static final double SAFE_DISPLAY_Y_MAX = 272.0 / SAFE_IMAGE_HEIGHT;
+	public static final double SAFE_DISPLAY_X_MIN = 357.0 / SAFE_IMAGE_WIDTH;
+	public static final double SAFE_DISPLAY_X_MAX = 727.0 / SAFE_IMAGE_WIDTH;
+	public static final double SAFE_DISPLAY_Y_MIN = 146.0 / SAFE_IMAGE_HEIGHT;
+	public static final double SAFE_DISPLAY_Y_MAX = 276.0 / SAFE_IMAGE_HEIGHT;
 
 	// 금고 키패드 버튼
 	private static final double[] SAFE_BUTTON_X = {
-	    143.0 / SAFE_IMAGE_WIDTH,
-	    252.0 / SAFE_IMAGE_WIDTH,
-	    361.0 / SAFE_IMAGE_WIDTH
+	    370.0 / SAFE_IMAGE_WIDTH,
+	    488.0 / SAFE_IMAGE_WIDTH,
+	    606.0 / SAFE_IMAGE_WIDTH
 	};
 
 	private static final double[] SAFE_BUTTON_Y = {
-	    306.0 / SAFE_IMAGE_HEIGHT,
-	    412.0 / SAFE_IMAGE_HEIGHT,
-	    518.0 / SAFE_IMAGE_HEIGHT,
-	    625.0 / SAFE_IMAGE_HEIGHT
+	    294.0 / SAFE_IMAGE_HEIGHT,
+	    402.0 / SAFE_IMAGE_HEIGHT,
+	    510.0 / SAFE_IMAGE_HEIGHT,
+	    618.0 / SAFE_IMAGE_HEIGHT
 	};
 
-	private static final double SAFE_BUTTON_WIDTH = 104.0 / SAFE_IMAGE_WIDTH;
-	private static final double SAFE_BUTTON_HEIGHT = 102.0 / SAFE_IMAGE_HEIGHT;
+	private static final double SAFE_BUTTON_WIDTH = 108.0 / SAFE_IMAGE_WIDTH;
+	private static final double SAFE_BUTTON_HEIGHT = 100.0 / SAFE_IMAGE_HEIGHT;
 
 	// 금고 내부 열쇠
-	public static final double SAFE_KEY_X_MIN = 0.48;
-	public static final double SAFE_KEY_X_MAX = 0.80;
-	public static final double SAFE_KEY_Y_MIN = 0.55;
-	public static final double SAFE_KEY_Y_MAX = 0.75;
+	public static final double SAFE_KEY_X_MIN = 0.38461538;
+	public static final double SAFE_KEY_X_MAX = 0.72115385;
+	public static final double SAFE_KEY_Y_MIN = 0.57380952;
+	public static final double SAFE_KEY_Y_MAX = 0.74761905;
 
 	// 공용 돌아가기 버튼
 	public static final double BACK_X_MIN = 0.92;

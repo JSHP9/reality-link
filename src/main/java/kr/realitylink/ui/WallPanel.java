@@ -40,7 +40,16 @@ public class WallPanel extends JPanel {
 	private final ImageIcon plant1 = new ImageIcon(getClass().getResource("/assets/objects/planted_plant.png"));
 	private final ImageIcon plant2 = new ImageIcon(getClass().getResource("/assets/objects/planted_plant2.png"));
 	private final ImageIcon switchHandle = new ImageIcon(getClass().getResource("/assets/objects/switch_handle.png"));
+	private final ImageIcon switchOn = new ImageIcon(getClass().getResource("/assets/objects/switch_on.png"));
+	private final ImageIcon switchOff = new ImageIcon(getClass().getResource("/assets/objects/switch_off.png"));
 	private final ImageIcon circuit = new ImageIcon(getClass().getResource("/assets/objects/circuit.png"));
+
+	private final ImageIcon picture = new ImageIcon(getClass().getResource("/assets/room/picture.png"));
+	private final ImageIcon ending = new ImageIcon(getClass().getResource("/assets/room/ending.png"));
+	private final ImageIcon backImage = new ImageIcon(getClass().getResource("/assets/objects/back.png"));
+
+	// 3번 벽 액자 범위
+	private static final double[] PICTURE_BOUNDS = { 140.0 / 1200, 441.0 / 1200, 126.0 / 620, 365.0 / 620 };
 
 	private JPanel createWall(int index, boolean dark) {
 		final int wallIndex = index;
@@ -139,6 +148,17 @@ public class WallPanel extends JPanel {
 							this);
 				}
 				
+				// 설치한 손잡이: 불을 켜면 위로, 끄면 아래로
+				if (wallIndex == 2 && gameState.isLeverPlaced()) {
+					ImageIcon lever = dark ? switchOff : switchOn;
+					int x = (int) Math.round(getWidth() * InteractionConfig.LIGHT_SWITCH_X_MIN);
+					int y = (int) Math.round(getHeight() * InteractionConfig.LIGHT_SWITCH_Y_MIN);
+					int width = (int) Math.round(getWidth() * InteractionConfig.LIGHT_SWITCH_X_MAX) - x;
+					int height = (int) Math.round(getHeight() * InteractionConfig.LIGHT_SWITCH_Y_MAX) - y;
+
+					g.drawImage(lever.getImage(), x, y, width, height, this);
+				}
+
 				// 회로 기판 (발견 이후)
 				if (wallIndex == 3 && dark && gameState.isCircuitRevealed()) {
 				    g.drawImage(circuit.getImage(),
@@ -341,11 +361,20 @@ public class WallPanel extends JPanel {
 					return;
 				}
 
+				// 액자 확대
+				if (wallIndex == 2 && InteractionConfig.isInside(e, PICTURE_BOUNDS)) {
+					if (dialoguePopup != null) {
+						dialoguePopup.setVisible(false);
+					}
+					cardLayout.show(WallPanel.this, "picture");
+					return;
+				}
+
 				// 문 상호작용
 				if (wallIndex == 2 && InteractionConfig.isInside(e, InteractionConfig.getBounds("DOOR"))) {
 
 					if (gameState.isDoorOpened()) {
-						showDialog("탈출이드아앗!!!! (당근 임시)");
+						showEnding();
 						return;
 					} else if (inventoryPanel.getSelectedItem() != ItemType.KEY) {
 						if (gameState.isFirstDoor()) {
@@ -356,7 +385,7 @@ public class WallPanel extends JPanel {
 						showDialog("문이 잠겨 있다. 열쇠가 필요할 것 같다.");
 
 					} else if (interactionManager.openDoor(true, keyPanel.getDepths())) {
-						showDialog("철컥. 문이 열렸다!");
+						showDialog("철컥. 문이 열렸다. 문을 눌러 들어가자.");
 						return;
 					} else {
 						showDialog("열쇠가 맞지 않는다. 홈의 모양이 다른 것 같다.");
@@ -404,6 +433,37 @@ public class WallPanel extends JPanel {
 		return wall;
 	}
 
+	// 액자와 환풍구에서 사용하는 돌아가기 버튼
+	private void drawBackButton(Graphics g, JLabel label) {
+		int width = label.getWidth();
+		int height = label.getHeight();
+
+		g.drawImage(backImage.getImage(),
+				(int) (width * InteractionConfig.BACK_X_MIN),
+				(int) (height * InteractionConfig.BACK_Y_MIN),
+				(int) (width * (InteractionConfig.BACK_X_MAX - InteractionConfig.BACK_X_MIN)),
+				(int) (height * (InteractionConfig.BACK_Y_MAX - InteractionConfig.BACK_Y_MIN)), label);
+	}
+
+	// 액자 확대 화면
+	private final JLabel pictureLabel = new JLabel() {
+		@Override
+		protected void paintComponent(Graphics g) {
+			super.paintComponent(g);
+			g.drawImage(picture.getImage(), 0, 0, getWidth(), getHeight(), this);
+			drawBackButton(g, this);
+		}
+	};
+
+	// 문 너머의 다음 방
+	private final JLabel endingLabel = new JLabel() {
+		@Override
+		protected void paintComponent(Graphics g) {
+			super.paintComponent(g);
+			g.drawImage(ending.getImage(), 0, 0, getWidth(), getHeight(), this);
+		}
+	};
+
 	// 환풍구 내부
 	ImageIcon ventPlant = new ImageIcon(getClass().getResource("/assets/room/vent_plant.png"));
 	ImageIcon ventNone = new ImageIcon(getClass().getResource("/assets/room/vent.png"));
@@ -422,6 +482,7 @@ public class WallPanel extends JPanel {
 			}
 
 			g.drawImage(image.getImage(), 0, 0, getWidth(), getHeight(), this);
+			drawBackButton(g, this);
 		}
 	};
 
@@ -467,6 +528,20 @@ public class WallPanel extends JPanel {
 			}
 		}, gameState, interactionManager);
 
+		pictureLabel.addMouseListener(new MouseAdapter() {
+			@Override
+			public void mouseClicked(MouseEvent e) {
+				if (gameState.isInputLocked() || !SwingUtilities.isLeftMouseButton(e)) {
+					return;
+				}
+
+				// 확대하기 전의 벽과 조명 상태로 복귀
+				if (InteractionConfig.isInside(e, InteractionConfig.getBounds("BACK"))) {
+					showWall(currentwall);
+				}
+			}
+		});
+
 		ventInside.addMouseListener(new MouseAdapter() {
 			@Override
 			public void mouseClicked(MouseEvent e) {
@@ -486,7 +561,7 @@ public class WallPanel extends JPanel {
 				}
 
 				// 환풍구 나가기
-				if (e.getY() >= ventInside.getHeight() * InteractionConfig.VENT_EXIT_Y_MIN) {
+				if (InteractionConfig.isInside(e, InteractionConfig.getBounds("BACK"))) {
 					showWall(3);
 					return;
 				}
@@ -502,9 +577,21 @@ public class WallPanel extends JPanel {
 		});
 
 		add(ventInside, "wall4");
+		add(pictureLabel, "picture");
+		add(endingLabel, "ending");
 		add(keyPanel, "key");
 		add(circuitPanel, "circuit");
 		add(safePanel, "safe");
+	}
+
+	// 열린 문을 다시 클릭하면 인벤토리를 숨기고 다음 방에서 종료
+	private void showEnding() {
+		if (dialoguePopup != null) {
+			dialoguePopup.setVisible(false);
+		}
+		gameState.setInputLocked(true);
+		inventoryPanel.setVisible(false);
+		cardLayout.show(this, "ending");
 	}
 
 	// 열쇠 조작 화면 열기
