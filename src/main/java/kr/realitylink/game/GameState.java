@@ -43,7 +43,7 @@ public class GameState {
 	private final int[] doorAnswer = {2, 1, 3, 2};
 	
 	// 금고 정답 (임시)
-	private final String safeAnswer = "1234";
+	private final String safeAnswer = "3245";
 	
 	//최초 상호작용 관련 메서드
 	public boolean isFirstMirror() {

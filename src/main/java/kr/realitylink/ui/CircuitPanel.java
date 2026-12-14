@@ -20,6 +20,10 @@ public class CircuitPanel extends JPanel {
     private final Image[] tileImages = new Image[4];
     private final Image[] tilePoweredImages = new Image[4];
 
+    // 전기 패널 뒤에 보이는 벽지
+    private final ImageIcon background = new ImageIcon(
+            getClass().getResource("/assets/room/circuit_background.png"));
+
     // 돌아가기 버튼 이미지
     private final ImageIcon backImage = new ImageIcon(
             getClass().getResource("/assets/objects/back.png"));
@@ -100,8 +104,6 @@ public class CircuitPanel extends JPanel {
         tilePoweredImages[END] = new ImageIcon(
                 getClass().getResource("/assets/circuit/end_on.png")).getImage();
 
-        setBackground(Color.WHITE);
-
         // 회로 화면 클릭 감지
         addMouseListener(new MouseAdapter() {
             @Override
@@ -120,6 +122,8 @@ public class CircuitPanel extends JPanel {
 
         int width = getWidth();
         int height = getHeight();
+
+        g.drawImage(background.getImage(), 0, 0, width, height, this);
 
         // 가로, 세로 중 짧은 쪽을 기준으로 타일 크기 계산 (여백 80px)
         cellSize = (Math.min(width, height) - 80) / 5;
