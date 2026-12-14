@@ -5,7 +5,7 @@ import kr.realitylink.common.ItemType;
 import java.awt.image.BufferedImage;
 import java.nio.file.Path;
 
-// YOLO 탐지 결과를 MirrorDialog에 전달
+// YOLO 탐지 결과를 MirrorView에 전달
 interface ScanListener {
     void onResult(ItemType item);
 }
@@ -69,7 +69,7 @@ public class MirrorScanner {
         public void run() {
             try {
                 ItemType item = yolo.detect(frame);
-                listener.onResult(item); // MirrorDialog에 아이템 전달
+                listener.onResult(item); // MirrorView에 아이템 전달
 
             } catch (Exception e) {
             	listener.onResult(null);

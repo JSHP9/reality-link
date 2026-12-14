@@ -60,35 +60,40 @@ public class MirrorView extends JPanel {
 
 	// 화면 구성
 	private void createScreen() {
-		JPanel body = new JPanel(new BorderLayout(0, 12));
-		body.setBackground(PANEL);
-		body.setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
+	    JPanel body = new JPanel(new BorderLayout(0, 12));
+	    body.setBackground(PANEL);
+	    body.setBorder(BorderFactory.createEmptyBorder(16, 20, 16, 20));
 
-		JLabel instruction = label("물체를 화면에 보이도록 놓고 스캔하기를 누르세요.");
+	    JLabel instruction = label("물체를 화면에 보이도록 놓고 스캔하기를 누르세요.");
+	    body.add(instruction, BorderLayout.NORTH);
+	    body.add(mirrorPanel, BorderLayout.CENTER);
 
-		body.add(instruction, BorderLayout.NORTH);
-		body.add(mirrorPanel, BorderLayout.CENTER);
+	    // 버튼 패널
+	    JPanel buttons = new JPanel(new GridLayout(0, 1, 0, 10));
+	    buttons.setOpaque(false);
 
-		// 버튼 패널
-		JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 4));
-		buttons.setOpaque(false);
+	    buttons.add(captureButton);
+	    buttons.add(status);
+	    buttons.add(claim);
+	    buttons.add(discard);
+	    buttons.add(closeButton);
 
-		buttons.add(captureButton);
-		buttons.add(claim);
-		buttons.add(discard);
-		buttons.add(closeButton);
+	    // 오른쪽 가운데에 버튼 배치
+	    JPanel sidePanel = new JPanel(new GridBagLayout());
+	    sidePanel.setOpaque(false);
+	    sidePanel.add(buttons);
 
-		// 상태 및 버튼 표시
-		JPanel footer = new JPanel(new BorderLayout(0, 4));
-		footer.setOpaque(false);
+	    body.add(sidePanel, BorderLayout.EAST);
+	    
+	    // 거울 가운데 정렬 왼쪽 여백
+	    JPanel leftPanel = new JPanel();
+	    leftPanel.setOpaque(false);
+	    leftPanel.setPreferredSize(sidePanel.getPreferredSize());
 
-		footer.add(status, BorderLayout.NORTH);
-		footer.add(buttons, BorderLayout.SOUTH);
+	    body.add(leftPanel, BorderLayout.WEST);
 
-		body.add(footer, BorderLayout.SOUTH);
-
-		setLayout(new BorderLayout());
-		add(body, BorderLayout.CENTER);
+	    setLayout(new BorderLayout());
+	    add(body, BorderLayout.CENTER);
 	}
 
 	// 카메라 사용 준비
@@ -287,8 +292,8 @@ public class MirrorView extends JPanel {
 			Graphics2D g2 = (Graphics2D) g.create();
 
 			// 거울 크기 설정
-			int height = Math.min(getHeight() - 40, (int) ((getWidth() - 40) / 0.75));
-			int width = (int) (height * 0.75);
+			int height = (int) (getHeight() * 0.96);
+			int width = (int) (height * 0.85);
 
 			// 거울 가운데 배치
 			int x = (getWidth() - width) / 2;
