@@ -4,6 +4,7 @@ import kr.realitylink.common.ItemType;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.*;
+import java.util.Scanner;
 
 // YOLO로 분석 후 아이템으로 변환
 class YoloClient {
@@ -45,16 +46,13 @@ class YoloClient {
             if (process.waitFor() != 0)
                 return null;
 
-            // 탐지 결과 파일 읽기
-            FileReader fileReader = new FileReader(output);
-            BufferedReader reader = new BufferedReader(fileReader);
-
-            String result = reader.readLine();
+            // 아이템 읽어옴
+            Scanner reader = new Scanner(output);
+            int result = reader.nextInt();
             reader.close();
 
             // 아이템 번호 정수 변환
-            int classId = Integer.parseInt(result);
-            return parseItem(classId);
+            return parseItem(result);
 
         } catch (IOException e) {
             return null;
