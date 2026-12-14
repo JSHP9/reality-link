@@ -21,6 +21,8 @@ import kr.realitylink.common.ItemType;
 import kr.realitylink.game.GameState;
 import kr.realitylink.game.InteractionManager;
 
+import kr.realitylink.mirror.MirrorView;
+
 public class WallPanel extends JPanel {
 	private CardLayout cardLayout;
 	private InventoryPanel inventoryPanel;
@@ -51,6 +53,8 @@ public class WallPanel extends JPanel {
 
 	// 3번 벽 액자 범위
 	private static final double[] PICTURE_BOUNDS = { 140.0 / 1200, 441.0 / 1200, 126.0 / 620, 365.0 / 620 };
+
+	private MirrorView mirrorView;
 
 	private JPanel createWall(int index, boolean dark) {
 		final int wallIndex = index;
@@ -148,7 +152,7 @@ public class WallPanel extends JPanel {
 							(int) (getHeight() * (InteractionConfig.SWITCH_Y_MAX - InteractionConfig.SWITCH_Y_MIN)),
 							this);
 				}
-				
+
 				// 설치한 손잡이: 불을 켜면 위로, 끄면 아래로
 				if (wallIndex == 2 && gameState.isLeverPlaced()) {
 					ImageIcon lever = dark ? switchOff : switchOn;
@@ -605,9 +609,29 @@ public class WallPanel extends JPanel {
 		cardLayout.show(this, "ending");
 	}
 
+	// 거울 화면 열기
+	public void openMirrorPanel(MirrorView view) {
+		if (mirrorView != null)
+			return;
+
+		mirrorView = view;
+		add(mirrorView, "mirror");
+		cardLayout.show(this, "mirror");
+
+		mirrorView.open();
+	}
+
+	// 기존 방으로 돌아가기
+	public void closeMirrorPanel() {
+		showWall(currentwall);
+
+		remove(mirrorView);
+		mirrorView = null;
+	}
+
 	// 열쇠 조작 화면 열기
 	public void openKeyPanel() {
-		if (gameState.isInputLocked()) {
+		if (gameState.isInputLocked() || mirrorView != null) {
 			return;
 		}
 
