@@ -23,3 +23,7 @@ logs/
 *.[mM][pP]4
 *.[zZ][iI][pP]
 *.[mM][dD]
+
+# Packaging output
+package-input/
+dist/
