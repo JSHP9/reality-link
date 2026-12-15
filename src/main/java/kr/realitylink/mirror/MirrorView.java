@@ -30,7 +30,7 @@ public class MirrorView extends JPanel {
 	private final MirrorPanel mirrorPanel = new MirrorPanel();
 	private final Timer timer = new Timer(80, e -> updateCameraView()); // 영상 갱신
 
-	private final JLabel status = label("카메라를 연결하는 중입니다.");
+	private final JLabel status = label("카메라 준비 중");
 
 	private final JButton captureButton = button("스캔하기");
 	private final JButton claim = button("인벤토리에 가져오기");
@@ -109,30 +109,28 @@ public class MirrorView extends JPanel {
 	    closeButton.setContentAreaFilled(false);
 	    closeButton.setFocusPainted(false);
 
-	    // 아이템 인식 전에도 버튼 자리를 비워 카메라 위치 고정
-	    JPanel buttons = new JPanel(new GridLayout(2, 1, 0, 10));
+	    // 상태 문구, 카메라, 가져오기, 버리기 순서로 배치
+	    JPanel buttons = new JPanel(new GridLayout(4, 1, 0, 2));
 	    buttons.setOpaque(false);
+	    buttons.setBorder(BorderFactory.createEmptyBorder(36, 0, 0, 0));
+	    buttons.setPreferredSize(new Dimension(88, 394));
+	    buttons.setMinimumSize(buttons.getPreferredSize());
+
+	    // 상태 문구와 카메라 사이 여백
+	    status.setVerticalAlignment(SwingConstants.BOTTOM);
+	    status.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
+	    claim.setVerticalAlignment(SwingConstants.BOTTOM);
+	    discard.setVerticalAlignment(SwingConstants.BOTTOM);
+
+	    buttons.add(status);
+	    buttons.add(captureButton);
 	    buttons.add(claim);
 	    buttons.add(discard);
 
 	    // 오른쪽 가운데에 버튼 배치
 	    JPanel sidePanel = new JPanel(new GridBagLayout());
 	    sidePanel.setOpaque(false);
-
-	    // 상태 문구와 버튼을 세로로 배치
-	    Box column = Box.createVerticalBox();
-	    status.setAlignmentX(Component.CENTER_ALIGNMENT);
-	    status.setMaximumSize(new Dimension(Integer.MAX_VALUE, status.getPreferredSize().height));
-	    captureButton.setAlignmentX(Component.CENTER_ALIGNMENT);
-	    buttons.setMaximumSize(buttons.getPreferredSize());
-
-	    column.add(Box.createRigidArea(new Dimension(174, 98)));
-	    column.add(status);
-	    column.add(Box.createVerticalStrut(10));
-	    column.add(captureButton);
-	    column.add(Box.createVerticalStrut(10));
-	    column.add(buttons);
-	    sidePanel.add(column);
+	    sidePanel.add(buttons);
 
 	    body.add(sidePanel, BorderLayout.EAST);
 
@@ -186,14 +184,14 @@ public class MirrorView extends JPanel {
 		attached = scanner.attach();
 
 		if (!attached) {
-			status.setText("거울을 열 수 없습니다.");
+			status.setText("거울 열기 실패");
 			return;
 		}
 
 		waitingForCamera = true;
 
 		if (camera.isRunning())
-			status.setText("이전 카메라 연결 정리 중...");
+			status.setText("연결 정리 중");
 
 		timer.start();
 		updateCameraView();
@@ -222,7 +220,7 @@ public class MirrorView extends JPanel {
 		mirrorPanel.setFrame(frame);
 
 		if (frame != null && status.getText().equals("카메라 연결 중"))
-			status.setText("카메라 연결 완료");
+			status.setText("연결 완료");
 
 		captureButton.setEnabled(frame != null && !scanning && pendingItem == null);
 	}
@@ -240,7 +238,7 @@ public class MirrorView extends JPanel {
 
 		scanning = true;
 		captureButton.setEnabled(false);
-		status.setText("물체를 찾는 중...");
+		status.setText("물체 인식 중");
 
 		scanner.scanYolo(frame, item -> runUI(() -> showDetectedItem(item)));
 	}
@@ -251,7 +249,7 @@ public class MirrorView extends JPanel {
 		pendingItem = item;
 
 		if (item == null) {
-			status.setText("물체 미발견. 다시 스캔하세요.");
+			status.setText("인식 실패");
 		} else {
 			mirrorPanel.showAcquired(item);
 			status.setText("아이템 발견");
@@ -280,7 +278,7 @@ public class MirrorView extends JPanel {
 		claim.setVisible(false);
 		discard.setVisible(false);
 
-		status.setText("다시 스캔하세요.");
+		status.setText("다시 스캔");
 		updateCameraView();
 	}
 
