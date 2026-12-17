@@ -9,7 +9,6 @@ import java.awt.KeyboardFocusManager;
 import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.nio.file.Path;
 
 import javax.swing.ImageIcon;
 import javax.swing.JFrame;
@@ -105,18 +104,18 @@ public class MainFrame extends JFrame {
     }
 
     private void openMirror() {
-        // 게임에서 거울을 처음 열 때 생성
-        if (scanner == null) {
-            scanner = new MirrorScanner(Path.of("models", "mobilenetv2-12.onnx"));
-        }
-
-        // 기존 AI 거울 창 실행
-        MirrorView view = new MirrorView(
-            scanner,
-            item -> interactionManager.getItem(true, item),
-            () -> wallPanel.closeMirrorPanel()
-        );
-
-        wallPanel.openMirrorPanel(view);
+    // 게임에서 거울을 처음 열 때 생성
+    if (scanner == null) {
+        scanner = new MirrorScanner();
     }
+
+    // AI 거울 창 실행
+    MirrorView view = new MirrorView(
+        scanner,
+        item -> interactionManager.getItem(true, item),
+        () -> wallPanel.closeMirrorPanel()
+    );
+
+    wallPanel.openMirrorPanel(view);
+}
 }

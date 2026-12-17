@@ -3,7 +3,6 @@ package kr.realitylink.mirror;
 import kr.realitylink.ai.CameraService;
 import kr.realitylink.common.ItemType;
 import java.awt.image.BufferedImage;
-import java.nio.file.Path;
 
 // YOLO 탐지 결과를 MirrorView에 전달
 interface ScanListener {
@@ -16,8 +15,6 @@ public class MirrorScanner {
 
     private ScanThread scanThread;
     private boolean attached;
-
-    public MirrorScanner(Path unusedModel) { }
 
     // 스캐너 등록
     boolean attach() {
